@@ -27,7 +27,8 @@ function choose(i){
 }
 function floors(){
  let first=items.filter(o=>o.k!='fuse')
- let second=first.filter(o=>o.k!='exit'&&o.k!='note').map(o=>({...o,cache:null,images:null}))
+ let second=first.filter(o=>o.k!='exit').map(o=>({...o,cache:null,images:null}))
+ first=first.filter(o=>o.k!="note")
  for(let o of first)if(o.color=='#36baff')o.color=null
  for(let o of second)if(o.color!='#36baff')o.color=null
  let alt=second.filter(o=>o.k=='desk')
@@ -452,7 +453,7 @@ if(["box","desk","exit","stairs","key"].includes(o.k))continue;if(d<.05||Math.ab
 let w=455/Math.max(.7,d),cx=400+455*r/d;g.save();g.beginPath();for(let i=Math.max(0,Math.floor(cx-w*.36));i<Math.min(800,cx+w*.36);i++)if(z[i]>d-.02)g.rect(i,0,1,offsets[i]<d?Math.max(0,tops[i]):450);g.clip();g.translate(cx,mid-(low?105/Math.max(.7,d):0));g.scale(w/100,w/100);g.globalAlpha=Math.min(1,5/d);draw(o);g.restore()}
 for(let o of items)if(o.color&&(o.open||o.k=="key")&&dist(o)<6&&clearLine(X,Y,o.x,o.y))worldKey(o,mid,ca,sa);let grad=g.createRadialGradient(400,220,65,400,220,465);grad.addColorStop(0,'#0000');grad.addColorStop(1,'#000e');rect(0,0,800,450,grad)
 if(hidden){for(let i=0;i<450;i+=55)rect(0,i,800,38,'#050a0c');rect(0,0,160,450,'#070d10');rect(640,0,160,450,'#070d10')}
-hud.textContent=(level?'Ⅱ　':'Ⅰ　')+rooms[Math.floor(Y/4)*3+(X<5?0:X<11?1:2)]+'　 •　 Ніч '+night+'/5　　Ключі '+keys+'　　Замки '+(locks+Number(unlocked))+'/3　　'+(read?'Записку прочитано':'')
+hud.textContent=(level?'Ⅱ　':'Ⅰ　')+rooms[Math.floor(Y/4)*3+(X<5?0:X<11?1:2)]+'　 •　 Ніч '+night+'/5　　Ключі '+keys+'　　Замки '+(locks+Number(unlocked))+'/3　　'+(read?'📜 ✓':'')
 rect(25,417,125,5,'#182729');rect(25,417,125*stamina,5,running?'#ff8752':'#ade6cd');if(running){g.fillStyle='#ffae73';g.font='13px sans-serif';g.textAlign='left';g.fillText(L('ШУМ'),25,407)}
 msg.textContent=hidden?(seen?'Тебе помітили! E — Вийти':'Шафа • E — Вийти'):ttl>0?tip:target?'E — '+(target.k=='desk'?(!target.open?'Відчинити • Шухляда':target.color?'Взяти ключ':target.name):(target.k=='stairs'?(level?'↓ 1':'↑ 2'):names[target.k])):''
 if(!hidden&&mode=='play'){near=flight(X,Y)?null:doorway();if(near)msg.textContent+='  F — '+(near.locked?'Кабінет • Золотий ключ':near.shut?'Відчинити':'Зачинити');if(low)hud.textContent+=' • Присідання';if(hand){g.save();g.translate(676,370);g.rotate(-.64);g.scale(4,4);oval(0,22,10,22,'#604339');oval(7,10,10,13,'#97664b');keyMesh(hand,(x,y,z)=>[x*80,y*52-z*55,1-y-z]);for(let i=0;i<4;i++)oval(4+i*3,2,2,6,'#bb8769');g.restore()}}
@@ -490,6 +491,6 @@ function settings(game){
  else{by('quality').value=pref.quality;by('quality').onchange=e=>{pref.quality=+e.target.value;applyPrefs();view()}}
  for(let el of cover.querySelectorAll('[data-key]'))el.oninput=()=>{pref[el.dataset.key]=+el.value;el.previousElementSibling.textContent=el.value+'%';applyPrefs()}
 }
-function startScreen(){menu('Складність','Ⅰ　Золотий ключ → Кабінет (F) → 🔴 Червоний<br>Ⅱ　🔵 Синій　 •　 Передпокій ↑ 2 / ↓ 1 (W / S)<br>Ⅰ　Вихід → Їдальня · Північ　 •　 🔴 + 🔵 + Код<br>Кіт чує біг (Shift)　 •　 Шафа (E)<br><small>⚠ Скрімер зі звуком</small>','Грати');let btn=document.createElement('button');btn.textContent=L('Назад');btn.onclick=home;cover.appendChild(btn)}
+function startScreen(){menu('Складність','Ⅰ　Золотий ключ → Кабінет (F) → 🔴 Червоний<br>Ⅱ　🔵 Синій + 📜 Код　 •　 Передпокій ↑ 2 / ↓ 1 (W / S)<br>Ⅰ　Вихід → Їдальня · Північ　 •　 🔴 + 🔵 + Код<br>Кіт чує біг (Shift)　 •　 Шафа (E)<br><small>⚠ Скрімер зі звуком</small>','Грати');let btn=document.createElement('button');btn.textContent=L('Назад');btn.onclick=home;cover.appendChild(btn)}
 document.title=L("Дев’ята ніч • Тіні дому");document.documentElement.lang=lex[lang][0];applyPrefs();reset();view();home();requestAnimationFrame(frame)
 </script>

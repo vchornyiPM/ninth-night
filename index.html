@@ -7,7 +7,7 @@ section button,#cover>button{display:block;width:100%;margin:8px auto;padding:12
 #go,#back,button[aria-pressed=true]{background:#ffbc83;color:#241810}
 button:hover,button:focus-visible{outline:2px solid #ffce99;filter:brightness(1.17)}
 nav{display:flex;gap:8px}article{text-align:left;font-size:16px;margin:15px 0}label{display:block;margin:10px 0}output,select{float:right;color:#ffd2a9}select{background:#20323a;padding:6px;color:white}input{accent-color:#ffbc83}input[type=range]{width:100%;display:block;margin:10px 0}#restore{font-size:14px;background:transparent}#cover>select{float:none;color:#fff}
-.langs{display:grid;grid-template-columns:1fr 1fr;gap:4px}.langs button{margin:0;padding:7px}nav button{padding:9px 3px;min-width:0;font-size:14px}section h1{font-size:clamp(24px,5vw,39px)}#cover{overflow:auto}#cover>h1{font-size:7vw}</style>
+.langs{display:grid;grid-template-columns:1fr 1fr;gap:4px}.langs button{margin:0;padding:7px}nav button{padding:9px 3px;min-width:0;font-size:14px}section h1{font-size:clamp(24px,5vw,39px)}#cover{overflow:auto}#cover>h1{font-size:7vw}.binds{margin:4px 0}.binds div{display:flex;align-items:center;justify-content:space-between;font-size:15px}.binds button{width:44%;padding:4px;margin:2px 0;font-size:14px}#keys{padding:9px}</style>
 <canvas id=c width=800 height=450></canvas><div id=hud></div><div id=msg></div><div id=cover></div>
 <script>
 const lex=[["uk", "Українська", "Грати", "Налаштування", "Керування", "Мова", "Графіка", "Гра", "Назад", "Відновити стандартні", "Чутливість миші", "Швидкість повороту", "Гучність", "Інвертувати рух миші по вертикалі", "Деталізація стін", "Низька", "Середня", "Висока", "Яскравість", "Складність", "Легка", "Важка", "Пауза", "Продовжити", "Ніч", "ШУМ", "Ключі", "Замки", "Кухня", "Їдальня", "Ванна кімната", "Комора", "Передпокій", "Майстерня", "Спальня", "Вітальня", "Кабінет", "Вихід", "Шафа", "Тумбочка", "Шухляда", "Ванна", "Полиця", "Ліжко", "Дев’ята ніч", "Тіні дому", "Відчинити", "Зачинити", "Сховатися", "Вийти", "Взяти ключ", "Золотий ключ", "Ключ від виходу", "Прочитати записку", "Код", "Неправильний код", "Запам’ятай код", "Введи код", "Порожньо", "Відійди від дверей", "Тебе помітили", "Тебе спіймали", "Збережено", "Втеча вдалася", "Ще раз", "Біг", "Присідання", "Рух", "Огляд", "Двері", "Дія", "Кинути ключ", "Скрімер зі звуком", "Північ", "Потрібно", "Кіт чує біг", "Ключ на підлозі", "Підтвердити", "Золотий", "Червоний", "Синій"], ["en", "English", "Play", "Settings", "Controls", "Language", "Graphics", "Game", "Back", "Reset defaults", "Mouse sensitivity", "Turn speed", "Volume", "Invert vertical mouse", "Wall detail", "Low", "Medium", "High", "Brightness", "Difficulty", "Easy", "Hard", "Pause", "Resume", "Night", "Noise", "Keys", "Locks", "Kitchen", "Dining room", "Bathroom", "Pantry", "Hall", "Workshop", "Bedroom", "Living room", "Study", "Exit", "Locker", "Nightstand", "Drawer", "Bathtub", "Shelf", "Bed", "Ninth Night", "House Shadows", "Open", "Close", "Hide", "Leave", "Take key", "Gold key", "Exit key", "Read note", "Code", "Wrong code", "Remember the code", "Enter code", "Empty", "Step away from the door", "Spotted", "Caught", "Saved", "You escaped", "Retry", "Run", "Crouch", "Move", "Look", "Doors", "Interact", "Drop key", "Jump scare with sound", "North", "Required", "The cat hears running", "Key on floor", "Confirm", "Gold", "Red", "Blue"], ["pl", "Polski", "Graj", "Ustawienia", "Sterowanie", "Język", "Grafika", "Gra", "Wstecz", "Przywróć domyślne", "Czułość myszy", "Szybkość obrotu", "Głośność", "Odwróć oś pionową myszy", "Szczegóły ścian", "Niska", "Średnia", "Wysoka", "Jasność", "Trudność", "Łatwa", "Trudna", "Pauza", "Wznów", "Noc", "Hałas", "Klucze", "Zamki", "Kuchnia", "Jadalnia", "Łazienka", "Spiżarnia", "Hol", "Warsztat", "Sypialnia", "Salon", "Gabinet", "Wyjście", "Szafa", "Szafka nocna", "Szuflada", "Wanna", "Półka", "Łóżko", "Dziewiąta noc", "Cienie domu", "Otwórz", "Zamknij", "Schowaj się", "Wyjdź", "Weź klucz", "Złoty klucz", "Klucz do wyjścia", "Czytaj notatkę", "Kod", "Błędny kod", "Zapamiętaj kod", "Wpisz kod", "Pusto", "Odsuń się od drzwi", "Kot cię widzi", "Kot cię złapał", "Zapisano", "Ucieczka udana", "Jeszcze raz", "Bieg", "Kucanie", "Ruch", "Rozglądanie", "Drzwi", "Akcja", "Upuść klucz", "Nagły straszak z dźwiękiem", "Północ", "Potrzebne", "Kot słyszy bieg", "Klucz na podłodze", "Potwierdź", "Złoty", "Czerwony", "Niebieski"], ["de", "Deutsch", "Spielen", "Einstellungen", "Steuerung", "Sprache", "Grafik", "Spiel", "Zurück", "Zurücksetzen", "Mausempfindlichkeit", "Drehgeschwindigkeit", "Lautstärke", "Vertikale Mausachse umkehren", "Wanddetails", "Niedrig", "Mittel", "Hoch", "Helligkeit", "Schwierigkeit", "Leicht", "Schwer", "Pause", "Weiter", "Nacht", "Lärm", "Schlüssel", "Schlösser", "Küche", "Esszimmer", "Bad", "Vorratsraum", "Flur", "Werkstatt", "Schlafzimmer", "Wohnzimmer", "Arbeitszimmer", "Ausgang", "Schrank", "Nachttisch", "Schublade", "Wanne", "Regal", "Bett", "Neunte Nacht", "Schatten im Haus", "Öffnen", "Schließen", "Verstecken", "Verlassen", "Schlüssel nehmen", "Goldener Schlüssel", "Ausgangsschlüssel", "Notiz lesen", "Code", "Falscher Code", "Code merken", "Code eingeben", "Leer", "Geh von der Tür weg", "Entdeckt", "Erwischt", "Gespeichert", "Entkommen", "Nochmal", "Rennen", "Ducken", "Bewegen", "Umsehen", "Türen", "Aktion", "Schlüssel fallen lassen", "Schreckmoment mit Ton", "Norden", "Benötigt", "Die Katze hört dich rennen", "Schlüssel am Boden", "Bestätigen", "Gold", "Rot", "Blau"], ["fr", "Français", "Jouer", "Paramètres", "Commandes", "Langue", "Graphismes", "Jeu", "Retour", "Réinitialiser", "Sensibilité de la souris", "Vitesse de rotation", "Volume", "Inverser l’axe vertical", "Détail des murs", "Faible", "Moyenne", "Élevée", "Luminosité", "Difficulté", "Facile", "Difficile", "Pause", "Reprendre", "Nuit", "Bruit", "Clés", "Serrures", "Cuisine", "Salle à manger", "Salle de bain", "Cellier", "Entrée", "Atelier", "Chambre", "Salon", "Bureau", "Sortie", "Armoire", "Table de nuit", "Tiroir", "Baignoire", "Étagère", "Lit", "Neuvième nuit", "Ombres de la maison", "Ouvrir", "Fermer", "Se cacher", "Sortir", "Prendre la clé", "Clé dorée", "Clé de sortie", "Lire la note", "Code", "Code incorrect", "Mémoriser le code", "Saisir le code", "Vide", "Éloigne-toi de la porte", "Repéré", "Attrapé", "Enregistré", "Évasion réussie", "Réessayer", "Courir", "S’accroupir", "Bouger", "Regarder", "Portes", "Action", "Lâcher la clé", "Sursaut avec son", "Nord", "Requis", "Le chat entend tes pas de course", "Clé au sol", "Confirmer", "Or", "Rouge", "Bleu"], ["es", "Español", "Jugar", "Ajustes", "Controles", "Idioma", "Gráficos", "Juego", "Volver", "Restablecer", "Sensibilidad del ratón", "Velocidad de giro", "Volumen", "Invertir eje vertical", "Detalle de paredes", "Baja", "Media", "Alta", "Brillo", "Dificultad", "Fácil", "Difícil", "Pausa", "Continuar", "Noche", "Ruido", "Llaves", "Cerraduras", "Cocina", "Comedor", "Baño", "Despensa", "Entrada", "Taller", "Dormitorio", "Sala", "Despacho", "Salida", "Armario", "Mesita", "Cajón", "Bañera", "Estante", "Cama", "Novena noche", "Sombras de la casa", "Abrir", "Cerrar", "Esconderse", "Salir", "Tomar llave", "Llave dorada", "Llave de salida", "Leer nota", "Código", "Código incorrecto", "Recuerda el código", "Introduce el código", "Vacío", "Aléjate de la puerta", "Te ha visto", "Te ha atrapado", "Guardado", "Escapaste", "Reintentar", "Correr", "Agacharse", "Moverse", "Mirar", "Puertas", "Acción", "Soltar llave", "Susto con sonido", "Norte", "Se necesita", "El gato te oye correr", "Llave en el suelo", "Confirmar", "Oro", "Rojo", "Azul"], ["it", "Italiano", "Gioca", "Impostazioni", "Comandi", "Lingua", "Grafica", "Gioco", "Indietro", "Ripristina", "Sensibilità mouse", "Velocità di rotazione", "Volume", "Inverti asse verticale", "Dettagli pareti", "Bassa", "Media", "Alta", "Luminosità", "Difficoltà", "Facile", "Difficile", "Pausa", "Riprendi", "Notte", "Rumore", "Chiavi", "Serrature", "Cucina", "Sala da pranzo", "Bagno", "Dispensa", "Ingresso", "Officina", "Camera", "Salotto", "Studio", "Uscita", "Armadio", "Comodino", "Cassetto", "Vasca", "Scaffale", "Letto", "Nona notte", "Ombre della casa", "Apri", "Chiudi", "Nasconditi", "Esci", "Prendi chiave", "Chiave dorata", "Chiave di uscita", "Leggi nota", "Codice", "Codice errato", "Ricorda il codice", "Inserisci codice", "Vuoto", "Allontanati dalla porta", "Ti ha visto", "Ti ha preso", "Salvato", "Fuga riuscita", "Riprova", "Corri", "Accovacciati", "Muovi", "Guarda", "Porte", "Azione", "Lascia chiave", "Spavento sonoro", "Nord", "Serve", "Il gatto ti sente correre", "Chiave a terra", "Conferma", "Oro", "Rosso", "Blu"], ["pt", "Português", "Jogar", "Configurações", "Controles", "Idioma", "Gráficos", "Jogo", "Voltar", "Restaurar padrão", "Sensibilidade do mouse", "Velocidade de giro", "Volume", "Inverter eixo vertical", "Detalhes das paredes", "Baixa", "Média", "Alta", "Brilho", "Dificuldade", "Fácil", "Difícil", "Pausa", "Continuar", "Noite", "Barulho", "Chaves", "Fechaduras", "Cozinha", "Sala de jantar", "Banheiro", "Despensa", "Entrada", "Oficina", "Quarto", "Sala", "Escritório", "Saída", "Armário", "Mesa de cabeceira", "Gaveta", "Banheira", "Prateleira", "Cama", "Nona noite", "Sombras da casa", "Abrir", "Fechar", "Esconder", "Sair", "Pegar chave", "Chave dourada", "Chave da saída", "Ler bilhete", "Código", "Código errado", "Memorize o código", "Digite o código", "Vazio", "Afaste-se da porta", "Ele viu você", "Ele pegou você", "Salvo", "Você escapou", "Tentar novamente", "Correr", "Agachar", "Mover", "Olhar", "Portas", "Ação", "Soltar chave", "Susto com som", "Norte", "Necessário", "O gato ouve a corrida", "Chave no chão", "Confirmar", "Ouro", "Vermelho", "Azul"], ["nl", "Nederlands", "Spelen", "Instellingen", "Besturing", "Taal", "Beeld", "Spel", "Terug", "Herstellen", "Muisgevoeligheid", "Draaisnelheid", "Volume", "Verticale as omkeren", "Muurdetail", "Laag", "Gemiddeld", "Hoog", "Helderheid", "Moeilijkheid", "Makkelijk", "Moeilijk", "Pauze", "Doorgaan", "Nacht", "Geluid", "Sleutels", "Sloten", "Keuken", "Eetkamer", "Badkamer", "Voorraadkamer", "Hal", "Werkplaats", "Slaapkamer", "Woonkamer", "Werkkamer", "Uitgang", "Kast", "Nachtkastje", "Lade", "Badkuip", "Plank", "Bed", "Negende nacht", "Schaduwen in huis", "Openen", "Sluiten", "Verstoppen", "Verlaten", "Sleutel pakken", "Gouden sleutel", "Uitgangssleutel", "Briefje lezen", "Code", "Verkeerde code", "Onthoud de code", "Voer de code in", "Leeg", "Ga weg bij de deur", "Gezien", "Gepakt", "Opgeslagen", "Ontsnapt", "Opnieuw", "Rennen", "Bukken", "Bewegen", "Kijken", "Deuren", "Actie", "Sleutel laten vallen", "Schrikmoment met geluid", "Noord", "Nodig", "De kat hoort je rennen", "Sleutel op de vloer", "Bevestigen", "Goud", "Rood", "Blauw"], ["sv", "Svenska", "Spela", "Inställningar", "Kontroller", "Språk", "Grafik", "Spel", "Tillbaka", "Återställ", "Muskänslighet", "Rotationshastighet", "Volym", "Invertera vertikal axel", "Väggdetaljer", "Låg", "Medel", "Hög", "Ljusstyrka", "Svårighetsgrad", "Lätt", "Svår", "Paus", "Fortsätt", "Natt", "Buller", "Nycklar", "Lås", "Kök", "Matsal", "Badrum", "Skafferi", "Hall", "Verkstad", "Sovrum", "Vardagsrum", "Arbetsrum", "Utgång", "Skåp", "Nattduksbord", "Låda", "Badkar", "Hylla", "Säng", "Nionde natten", "Husets skuggor", "Öppna", "Stäng", "Göm dig", "Gå ut", "Ta nyckel", "Guldnyckel", "Utgångsnyckel", "Läs lappen", "Kod", "Fel kod", "Kom ihåg koden", "Ange kod", "Tomt", "Backa från dörren", "Upptäckt", "Fångad", "Sparat", "Du kom undan", "Försök igen", "Spring", "Huka", "Flytta", "Titta", "Dörrar", "Handling", "Släpp nyckel", "Skrämseleffekt med ljud", "Norr", "Krävs", "Katten hör dig springa", "Nyckel på golvet", "Bekräfta", "Guld", "Röd", "Blå"], ["da", "Dansk", "Spil", "Indstillinger", "Styring", "Sprog", "Grafik", "Spil", "Tilbage", "Nulstil", "Musefølsomhed", "Drejehastighed", "Lydstyrke", "Vend lodret akse", "Vægdetaljer", "Lav", "Mellem", "Høj", "Lysstyrke", "Sværhedsgrad", "Let", "Svær", "Pause", "Fortsæt", "Nat", "Støj", "Nøgler", "Låse", "Køkken", "Spisestue", "Badeværelse", "Spisekammer", "Entré", "Værksted", "Soveværelse", "Stue", "Kontor", "Udgang", "Skab", "Natbord", "Skuffe", "Badekar", "Hylde", "Seng", "Niende nat", "Husets skygger", "Åbn", "Luk", "Gem dig", "Gå ud", "Tag nøgle", "Guldnøgle", "Udgangsnøgle", "Læs sedlen", "Kode", "Forkert kode", "Husk koden", "Indtast kode", "Tom", "Gå væk fra døren", "Opdaget", "Fanget", "Gemt", "Du slap væk", "Prøv igen", "Løb", "Duk dig", "Bevægelse", "Kig", "Døre", "Handling", "Slip nøgle", "Forskrækkelse med lyd", "Nord", "Kræves", "Katten hører dig løbe", "Nøgle på gulvet", "Bekræft", "Guld", "Rød", "Blå"], ["nb", "Norsk", "Spill", "Innstillinger", "Kontroller", "Språk", "Grafikk", "Spill", "Tilbake", "Tilbakestill", "Musefølsomhet", "Svinghastighet", "Volum", "Snu vertikal akse", "Veggdetaljer", "Lav", "Middels", "Høy", "Lysstyrke", "Vanskelighetsgrad", "Lett", "Vanskelig", "Pause", "Fortsett", "Natt", "Støy", "Nøkler", "Låser", "Kjøkken", "Spisestue", "Bad", "Matbod", "Gang", "Verksted", "Soverom", "Stue", "Kontor", "Utgang", "Skap", "Nattbord", "Skuff", "Badekar", "Hylle", "Seng", "Niende natt", "Husets skygger", "Åpne", "Lukk", "Gjem deg", "Gå ut", "Ta nøkkel", "Gullnøkkel", "Utgangsnøkkel", "Les lappen", "Kode", "Feil kode", "Husk koden", "Skriv inn kode", "Tomt", "Gå bort fra døren", "Oppdaget", "Fanget", "Lagret", "Du slapp unna", "Prøv igjen", "Løp", "Dukk", "Bevegelse", "Se", "Dører", "Handling", "Slipp nøkkel", "Skremmeeffekt med lyd", "Nord", "Kreves", "Katten hører deg løpe", "Nøkkel på gulvet", "Bekreft", "Gull", "Rød", "Blå"], ["ro", "Română", "Joacă", "Setări", "Comenzi", "Limbă", "Grafică", "Joc", "Înapoi", "Restabilește", "Sensibilitate mouse", "Viteză de rotire", "Volum", "Inversează axa verticală", "Detalii pereți", "Mică", "Medie", "Mare", "Luminozitate", "Dificultate", "Ușoară", "Grea", "Pauză", "Continuă", "Noapte", "Zgomot", "Chei", "Încuietori", "Bucătărie", "Sufragerie", "Baie", "Cămară", "Hol", "Atelier", "Dormitor", "Living", "Birou", "Ieșire", "Dulap", "Noptieră", "Sertar", "Cadă", "Raft", "Pat", "A noua noapte", "Umbrele casei", "Deschide", "Închide", "Ascunde-te", "Ieși", "Ia cheia", "Cheie aurie", "Cheie de ieșire", "Citește nota", "Cod", "Cod greșit", "Memorează codul", "Introdu codul", "Gol", "Depărtează-te de ușă", "Te-a văzut", "Te-a prins", "Salvat", "Ai scăpat", "Reîncearcă", "Aleargă", "Ghemuire", "Mișcare", "Privire", "Uși", "Acțiune", "Lasă cheia", "Sperietură cu sunet", "Nord", "Necesar", "Pisica aude alergarea", "Cheie pe podea", "Confirmă", "Aur", "Roșu", "Albastru"], ["cs", "Čeština", "Hrát", "Nastavení", "Ovládání", "Jazyk", "Grafika", "Hra", "Zpět", "Obnovit výchozí", "Citlivost myši", "Rychlost otáčení", "Hlasitost", "Obrátit svislou osu", "Detaily stěn", "Nízká", "Střední", "Vysoká", "Jas", "Obtížnost", "Lehká", "Těžká", "Pauza", "Pokračovat", "Noc", "Hluk", "Klíče", "Zámky", "Kuchyň", "Jídelna", "Koupelna", "Spíž", "Předsíň", "Dílna", "Ložnice", "Obývák", "Pracovna", "Východ", "Skříň", "Noční stolek", "Zásuvka", "Vana", "Police", "Postel", "Devátá noc", "Stíny domu", "Otevřít", "Zavřít", "Schovat se", "Odejít", "Vzít klíč", "Zlatý klíč", "Klíč k východu", "Přečíst vzkaz", "Kód", "Chybný kód", "Zapamatuj si kód", "Zadej kód", "Prázdné", "Ustup od dveří", "Odhalen", "Chycen", "Uloženo", "Únik se podařil", "Znovu", "Běh", "Přikrčení", "Pohyb", "Rozhlížení", "Dveře", "Akce", "Zahodit klíč", "Leknutí se zvukem", "Sever", "Potřeba", "Kocour slyší běh", "Klíč na zemi", "Potvrdit", "Zlatý", "Červený", "Modrý"], ["sk", "Slovenčina", "Hrať", "Nastavenia", "Ovládanie", "Jazyk", "Grafika", "Hra", "Späť", "Obnoviť pôvodné", "Citlivosť myši", "Rýchlosť otáčania", "Hlasitosť", "Obrátiť zvislú os", "Detaily stien", "Nízka", "Stredná", "Vysoká", "Jas", "Náročnosť", "Ľahká", "Ťažká", "Pauza", "Pokračovať", "Noc", "Hluk", "Kľúče", "Zámky", "Kuchyňa", "Jedáleň", "Kúpeľňa", "Špajza", "Predsieň", "Dielňa", "Spálňa", "Obývačka", "Pracovňa", "Východ", "Skriňa", "Nočný stolík", "Zásuvka", "Vaňa", "Polica", "Posteľ", "Deviata noc", "Tiene domu", "Otvoriť", "Zatvoriť", "Skryť sa", "Odísť", "Vziať kľúč", "Zlatý kľúč", "Kľúč od východu", "Prečítať odkaz", "Kód", "Nesprávny kód", "Zapamätaj si kód", "Zadaj kód", "Prázdne", "Odstúp od dverí", "Odhalený", "Chytený", "Uložené", "Únik sa podaril", "Znova", "Beh", "Prikrčenie", "Pohyb", "Rozhliadanie", "Dvere", "Akcia", "Zahodiť kľúč", "Ľaknutie so zvukom", "Sever", "Potrebné", "Kocúr počuje beh", "Kľúč na zemi", "Potvrdiť", "Zlatý", "Červený", "Modrý"], ["tr", "Türkçe", "Oyna", "Ayarlar", "Kontroller", "Dil", "Grafik", "Oyun", "Geri", "Sıfırla", "Fare hassasiyeti", "Dönüş hızı", "Ses", "Dikey ekseni ters çevir", "Duvar ayrıntısı", "Düşük", "Orta", "Yüksek", "Parlaklık", "Zorluk", "Kolay", "Zor", "Duraklat", "Devam et", "Gece", "Gürültü", "Anahtarlar", "Kilitler", "Mutfak", "Yemek odası", "Banyo", "Kiler", "Antre", "Atölye", "Yatak odası", "Salon", "Çalışma odası", "Çıkış", "Dolap", "Komodin", "Çekmece", "Küvet", "Raf", "Yatak", "Dokuzuncu Gece", "Evin Gölgeleri", "Aç", "Kapat", "Saklan", "Çık", "Anahtarı al", "Altın anahtar", "Çıkış anahtarı", "Notu oku", "Kod", "Yanlış kod", "Kodu hatırla", "Kodu gir", "Boş", "Kapıdan uzaklaş", "Seni gördü", "Yakalandın", "Kaydedildi", "Kaçtın", "Tekrar dene", "Koş", "Çömel", "Hareket", "Bakış", "Kapılar", "Eylem", "Anahtarı bırak", "Ani korku sesi", "Kuzey", "Gerekli", "Kedi koştuğunu duyar", "Anahtar yerde", "Onayla", "Altın", "Kırmızı", "Mavi"]]
@@ -98,7 +98,7 @@ function keyMesh(color,project,probe=false){
 function worldKey(o,mid,ca,sa,probe=false){
  let h=o.height||.004
  return keyMesh(o.color,(u,v,w)=>{
- let x=o.x-X+u*.95-v*.31,y=o.y-Y+u*.31+v*.95,d=x*ca+y*sa
+ let shift=(o.slide||0)*.46,x=o.x-X+(o.fx||0)*shift+u*.95-v*.31,y=o.y-Y+(o.fy||0)*shift+u*.31+v*.95,d=x*ca+y*sa
  if(d<.08)return null
  let sx=400+455*(y*ca-x*sa)/d
  if(!probe&&sx>=0&&sx<800&&z[sx|0]<d-.01)return null
@@ -116,7 +116,7 @@ const rooms=['Кухня','Їдальня','Ванна кімната','Комо
 let night=1,noise=0,stamina=1,running=false,heard=false
 let X,Y,A,m,items,code,locks,keys,hidden,seen,mode='menu',time,tip,ttl,target,input,ac,last=0,held={},pathTimer,goal,scare,read;
 const D=Math.hypot,C=Math.cos,S=Math.sin,wall=(x,y)=>flight(x,y)||base(x,y)||blocked(x,y),dist=o=>D(o.x-X,o.y-Y);
-function reset(){night=1;noise=0;stamina=1;heard=false;unlocked=false;X=6.45;Y=6.5;A=0;m={x:15.5,y:1.5,k:'cat',a:1.57};items=[['exit',8,5],['key',1,1],['key',15,11],['note',13,3],['box',4,7],['box',6,9],['box',10,1],['box',4,11],['box',6,3],['box',15,5]].map(([k,x,y])=>({k,x:x+.5,y:y+.5}));furnish();floors();code=String(1000+Math.floor(Math.random()*9000));locks=0;keys=0;hidden=null;seen=read=false;time=ttl=pathTimer=scare=0;goal=null;held={};input=''}
+function reset(){motion=null;entry=null;night=1;noise=0;stamina=1;heard=false;unlocked=false;X=6.45;Y=6.5;A=0;m={x:15.5,y:1.5,k:'cat',a:1.57};items=[['exit',8,5],['key',1,1],['key',15,11],['note',13,3],['box',4,7],['box',6,9],['box',10,1],['box',4,11],['box',6,3],['box',15,5]].map(([k,x,y])=>({k,x:x+.5,y:y+.5}));furnish();floors();code=String(1000+Math.floor(Math.random()*9000));locks=0;keys=0;hidden=null;seen=read=false;time=ttl=pathTimer=scare=0;goal=null;held={};input=''}
 let names={exit:'Вихід',box:'Сховатися',key:'Взяти ключ',note:'Прочитати записку',fuse:'Взяти запобіжник'},fuses=()=>3-items.filter(o=>o.k=='fuse').length;
 let cryBuffer
 function cry(){
@@ -132,45 +132,177 @@ function cry(){
  src.connect(gain);gain.connect(ac.destination);src.start()
 }
 function sound(f,end,d,v=.06,type='sine'){if(!ac||!pref.volume)return;v*=pref.volume/100;let a=ac.createOscillator(),b=ac.createGain(),t=ac.currentTime;a.type=type;a.frequency.value=f;a.frequency.exponentialRampToValueAtTime(end,t+d);b.gain.value=v;b.gain.exponentialRampToValueAtTime(.0001,t+d);a.connect(b).connect(ac.destination);a.start();a.stop(t+d)}
-function menu(title,body,label){if(mode=='pause'){held={}}document.exitPointerLock?.();cover.style.display='grid';cover.innerHTML=L('<b>09　 /　 Тіні дому</b><h1>'+title+'</h1>'+body+(['menu','win','lost'].includes(mode)?'<select style="margin:auto;padding:8px;font-size:17px"><option>Легка</option><option>Середня</option><option>Важка</option></select>':'')+'<button>'+label+'</button><small>W/S — Рух • 🖱 / A/D — Огляд • F — Двері • Ctrl — Присідання • Space — Кинути ключ • E — Дія • Esc — Пауза</small>');let sel=cover.querySelector('select');if(sel)sel.selectedIndex=diff;cover.querySelector('button').onclick=()=>{if(sel)diff=sel.selectedIndex;pitch=0;low=false;if(mode=='retry'){if(level)switchFloor(0);night++;X=6.45;Y=6.5;A=0;m.x=15.5;m.y=1.5;m.a=1.57;time=pathTimer=noise=scare=0;goal=null;seen=heard=false;held={};stamina=1}else if(mode!='pause')reset();mode='play';cover.style.display='none';armTurn=turnKick=0;lockView();ac??=new AudioContext();ac.resume();say('Ніч '+night+' • Shift • Кіт чує біг',3)};let extra=document.createElement('button');extra.textContent=L('Налаштування');extra.onclick=()=>settings(false);if(mode=='pause')cover.appendChild(extra)}
+function menu(title,body,label){if(mode=='pause'){held={}}document.exitPointerLock?.();cover.style.display='grid';cover.innerHTML=L(shortcuts('<b>09　 /　 Тіні дому</b><h1>'+title+'</h1>'+body+(['menu','win','lost'].includes(mode)?'<select style="margin:auto;padding:8px;font-size:17px"><option>Легка</option><option>Середня</option><option>Важка</option></select>':'')+'<button>'+label+'</button><small>W/S/A/D — Рух • 🖱 — Огляд • F — Двері • Ctrl — Присідання • Space — Кинути ключ • E — Дія • Esc — Пауза</small>'));let sel=cover.querySelector('select');if(sel)sel.selectedIndex=diff;cover.querySelector('button').onclick=()=>{if(sel)diff=sel.selectedIndex;pitch=0;low=false;if(mode=='retry'){if(level)switchFloor(0);night++;X=6.45;Y=6.5;A=0;m.x=15.5;m.y=1.5;m.a=1.57;time=pathTimer=noise=scare=0;goal=null;seen=heard=false;held={};stamina=1}else if(mode!='pause')reset();mode='play';cover.style.display='none';armTurn=turnKick=0;lockView();ac??=new AudioContext();ac.resume();say('Ніч '+night+' • Shift • Кіт чує біг',3)};let extra=document.createElement('button');extra.textContent=L('Налаштування');extra.onclick=()=>settings(false);if(mode=='pause')cover.appendChild(extra)}
 function say(s,t=2){tip=s;ttl=t}
 function clearLine(x,y,u,v){let n=D(u-x,v-y)*15;for(let i=1;i<n;i++)if(wall(x+(u-x)*i/n,y+(v-y)*i/n))return false;return true}
 function sees(){let d=dist(m);return d<(low?4:7)&&clearLine(m.x,m.y,X,Y)&&(d<1.6||((X-m.x)*C(m.a)+(Y-m.y)*S(m.a))>d*.35)}
-function act(){if(hidden){A=entry.out;pitch=0;entry=null;hidden=null;seen=false;ttl=0;return}let o=pick();if(!o)return;sound(450,130,.2)
+function act(){if(motion)return;if(hidden){if(entry.t<1.22)return;gesture('out',hidden,.85);sound(85,240,.3);return}let o=pick();if(!o)return;sound(450,130,.2)
 if(o.k=='desk'||o.k=='key'){
-if(o.k=='desk'&&!o.open){o.open=true;ttl=0;if(!o.color)say('Порожньо',.7);return}
+if(o.k=='desk'&&!o.open){gesture('drawer',o,.58);ttl=0;sound(90,190,.46,.045,'triangle');return}
 if(!o.color)return say('Порожньо',.8)
 if(hand)return say('Space • Кинути ключ')
-hand=o.color;keys=1;o.color=null;if(o.k=='key')items.splice(items.indexOf(o),1);say(hand===gold?'Золотий ключ • Кабінет':'Ключ від виходу');return}
+gesture('grab',o,.52);return}
 if(o.k=='box'){enterLocker(o);return}
 if(o.k=='note'){read=true;mode='note';return}
-if(o.k=='exit'){if(hand===gold)return say('Золотий ключ → Кабінет');if(keys){opened.push(hand);hand=null;locks+=keys;keys=0;say('Замки '+locks+'/2');return}
+if(o.k=='exit'){if(hand===gold)return say('Золотий ключ → Кабінет');if(keys){gesture('unlock',o,.47);opened.push(hand);hand=null;locks+=keys;keys=0;say('Замки '+locks+'/2');return}
 if(!unlocked){mode='pad';input='';return}
-if(locks==2){mode='win';menu('Втеча вдалася','✓','Ще раз');sound(250,900,1)}else say('Потрібно 🔴 + 🔵 + Код');return}
+if(locks==2){gesture('escape',o,1.05);sound(170,40,.75)}else say('Потрібно 🔴 + 🔵 + Код');return}
 items.splice(items.indexOf(o),1);ttl=0}
 let unlocked=false;
-onkeydown=e=>{let k=e.code;if(k=='Escape'&&by('back')){back();return}held[k]=true;if(e.repeat)return;
-if(mode=='note'){mode='play';return}
-if(mode=='pad'){if(k=='Escape')mode='play';else if(k=='Backspace')input=input.slice(0,-1);else if(/^\d$/.test(e.key)&&input.length<4)input+=e.key;else if(k=='Enter'){unlocked=input==code;mode='play';say(unlocked?'Код ✓ • E':'Неправильний код');sound(unlocked?650:90,150,.4)}return}
-if(mode!='play')return;if(k=='KeyE'||e.key=='є'||e.key=='Є')act();if(!hidden){if(k=='KeyF'&&!flight(X,Y))toggle();if(k=='Space'){e.preventDefault();drop()}if(k.startsWith('Control'))low=!low};if(k=='Escape'){mode='pause';menu('Пауза','','Продовжити')}}
-onkeyup=e=>held[e.code]=false;onblur=()=>held={};
+const labels={KeyW:'↑ Рух',KeyS:'↓ Рух',KeyA:'← Рух',KeyD:'→ Рух',ShiftLeft:'Біг',ControlLeft:'Присідання',KeyE:'⊙ Дія',KeyF:'Двері',Space:'Кинути ключ',Escape:'Пауза',Enter:'Підтвердити'}
+const stock=Object.fromEntries(Object.keys(labels).map(k=>[k,k]))
+let binds={...stock},waitingKey=null
+try{Object.assign(binds,JSON.parse(localStorage.getItem('ix.keys.1')||'{}'))}catch{}
+function physical(code){return code.replace(/^Key|^Digit/,'').replace('Control','Ctrl ').replace('Shift','Shift ').replace('Escape','Esc')}
+function cap(action){return physical(binds[action])}
+function savedKeys(){try{localStorage.setItem('ix.keys.1',JSON.stringify(binds))}catch{}}
+function bindKey(action,code){
+ const conflict=Object.keys(binds).find(k=>binds[k]===code)
+ if(conflict)binds[conflict]=binds[action]
+ binds[action]=code;held={};savedKeys()
+}
+function logical(e){
+ let k=Object.keys(binds).find(k=>binds[k]===e.code)
+ if(k)return k
+ if((e.key=='є'||e.key=='Є')&&binds.KeyE=='KeyE')return 'KeyE'
+ if(e.code=='ShiftRight'&&binds.ShiftLeft=='ShiftLeft')return 'ShiftLeft'
+ if(e.code=='ControlRight'&&binds.ControlLeft=='ControlLeft')return 'ControlLeft'
+ if(e.code=='Escape')return 'Escape'
+ return ''
+}
+function shortcuts(s){
+ return s.replace(/\b(W|S|A|D|E|F|Space|Shift|Ctrl|Esc|Enter)\b/g,k=>cap(({Shift:'ShiftLeft',Ctrl:'ControlLeft',Esc:'Escape',Enter:'Enter',Space:'Space'})[k]||'Key'+k))
+}
+function bindingsPage(){
+ waitingKey=null
+ panel('Керування','<small>🖱　Огляд　 •　 ESC ✕</small><article class="binds">'+Object.keys(labels).map(k=>'<div>'+labels[k]+'<button data-bind="'+k+'">'+cap(k)+'</button></div>').join('')+'</article><button id="resetkeys">Відновити стандартні</button><button id="back">Назад</button>')
+ for(let b of cover.querySelectorAll('[data-bind]'))b.onclick=()=>{
+ for(let item of cover.querySelectorAll('[data-bind]'))item.textContent=cap(item.dataset.bind)
+ waitingKey=b.dataset.bind;b.textContent='⌨ …';b.blur()
+ }
+ by('resetkeys').onclick=()=>{binds={...stock};savedKeys();bindingsPage()}
+ by('back').onclick=()=>{waitingKey=null;settings(true)}
+}
+function keyboard(e){
+ if(waitingKey){
+ e.preventDefault();if(e.repeat)return
+ if(e.code!='Escape'){
+ if(!/^(Key[A-Z]|Digit[0-9]|Space|Enter|Shift(Left|Right)|Control(Left|Right)|Arrow(Left|Right|Up|Down)|Numpad[0-9]|Quote|Period|Comma|Slash|Semicolon|BracketLeft|BracketRight|Minus|Equal)$/.test(e.code))return
+ if(waitingKey=='Enter'&&/Digit|Numpad/.test(e.code))return
+ if(binds.Enter===e.code&&/Digit|Numpad/.test(binds[waitingKey]))return
+ bindKey(waitingKey,e.code)
+ }
+ bindingsPage();return
+ }
+ if(e.repeat)return
+ if(e.code=='Escape'&&by('back')){back();return}
+ let k=logical(e)
+ if(mode=='note'){mode='play';return}
+ if(mode=='pad'){
+ if(e.code=='Escape')mode='play'
+ else if(e.code=='Backspace')input=input.slice(0,-1)
+ else if(/^\d$/.test(e.key)&&input.length<4)input+=e.key
+ else if(k=='Enter'){unlocked=input==code;mode='play';say(unlocked?'Код ✓ • E':'Неправильний код');sound(unlocked?650:90,150,.4)}
+ return
+ }
+ if(mode!='play'||!k||e.metaKey||e.altKey)return
+ e.preventDefault?.();held[k]=true
+ if(k=='Escape'){mode='pause';menu('Пауза','','Продовжити');return}
+ if(motion)return
+ if(k=='KeyE')act()
+ if(!hidden){if(k=='KeyF'&&!flight(X,Y))toggle();if(k=='Space')drop();if(k=='ControlLeft')low=!low}
+}
+onkeydown=keyboard
+onkeyup=e=>held[logical(e)]=false
+onblur=()=>held={}
+
+let motion=null
+function gesture(kind,obj,duration){
+ motion={kind,obj,t:0,duration,start:hand}
+}
+function animateAction(dt){
+ if(!motion)return
+ const q=motion
+ q.t=Math.min(1,q.t+dt/q.duration)
+ if(q.kind=='drawer'){
+ q.obj.slide=progress(q.t,.24,.89)
+ if(q.t>=.89&&!q.obj.open){q.obj.open=true;if(!q.obj.color)say('Порожньо',.8)}
+ }
+ if(q.kind=='grab'&&q.t>=.44&&q.obj.color){
+ hand=q.obj.color;keys=1;q.obj.color=null
+ if(q.obj.k=='key')items.splice(items.indexOf(q.obj),1)
+ sound(860,410,.14,.045);say(hand===gold?'Золотий ключ • Кабінет':'Ключ від виходу')
+ }
+ if(q.kind=='out'&&q.t>=1){A=entry.out;pitch=0;entry=null;hidden=null;seen=false;ttl=0;sound(120,50,.18)}
+ if(q.t>=1){
+ motion=null
+ if(q.kind=='escape'){mode='win';menu('Втеча вдалася','✓','Ще раз');sound(250,900,1)}
+ }
+}
+function drawHand(){
+ const q=motion
+ if(!q||q.kind=='out')return showGrip()
+ let reach=progress(q.t,0,.42)*(1-progress(q.t,.48,1))
+ let x=400,y=225
+ if(q.kind=='door'){
+ let o=q.obj,dx=o.cx+.34*o.u-X,dy=o.cy+.34*o.v-Y,d=Math.max(.15,dx*C(A)+dy*S(A))
+ x=Math.max(140,Math.min(670,400+455*(dy*C(A)-dx*S(A))/d))
+ y=Math.max(80,Math.min(365,225+pitch+(low?-105:0)/d))
+ }
+ if(q.kind=='drawer')y+=54*q.obj.slide
+ let color=q.kind=='grab'?hand:q.kind=='unlock'?q.start:null
+ let scale=.96-.29*reach
+ modelGrip(color,.22-.6*reach,-.04-.18*reach)
+ let px=(492+(hand?0:14))*(1-reach)+(x-139*scale)*reach
+ let py=(224+(hand?0:89)+pitch*.065)*(1-reach)+(y-92*scale)*reach
+ g.save()
+ g.strokeStyle='#243338';g.lineCap='round';g.lineWidth=86*scale
+ g.beginPath();g.moveTo(px+304*scale,py+230*scale);g.lineTo(802,520);g.stroke()
+ g.drawImage(gripCanvas,px,py,360*scale,280*scale);g.restore();gripColor='refresh'
+}
+function exitOverlay(){
+ let p=motion.t,k=progress(p,.23,.95)
+ g.save();g.globalAlpha=progress(p,0,.24)
+ let sky=g.createLinearGradient(0,0,0,450)
+ sky.addColorStop(0,'#7596ab');sky.addColorStop(.6,'#ffe9b0');sky.addColorStop(1,'#595648')
+ rect(0,0,800,450,sky)
+ for(let i=0;i<14;i++){let x=i*66;tri(x,90+65*S(i*4),x-72,360,x+65,360,'#344542')}
+ tri(400,305,130,450,690,450,'#a39175')
+ g.drawImage(exitArt,0,-k*50,Math.max(1,800*(1-k)),450+k*100)
+ g.restore()
+}
+function drawerColumn(o,i,mid,a,b,d){
+ let s=o.slide||0
+ if(s<.01)return
+ let len=.29*s,box={x:o.x+o.fx*(.32+len/2),y:o.y+o.fy*(.32+len/2),fx:o.fx,fy:o.fy,rx:o.fx?len/2:.38,ry:o.fy?len/2:.38}
+ let h=hitLocker(box,X,Y,a,b)
+ if(!h||h.d>=d)return
+ let eye=low?150:255,t=mid+(eye-127)/h.d,far=mid+(eye-127)/h.far,w=pref.quality
+ rect(i,far,w,t-far+1,'#271917')
+ g.drawImage(o.images[h.face],Math.floor(Math.min(255,Math.max(0,h.p*255))),7,1,118,i,t,w,62/h.d)
+ if(!h.face&&h.p>.38&&h.p<.62)rect(i,t+23/h.d,w,10/h.d,'#e0ad6b')
+}
+
 function route(x,y){let start=[m.x|0,m.y|0],q=[[...start,null]],v=new Set;for(let [i,j,first] of q){let id=i+32*j;if(v.has(id))continue;v.add(id);if(i==(x|0)&&j==(y|0))return first||[x,y];for(let [a,b] of [[i+1,j],[i-1,j],[i,j+1],[i,j-1]])if(!flight(a,b)&&!base(a,b)&&!doorAt(a,b)?.locked)q.push([a,b,first||[a+.5,b+.5]])}}
 let step,beat=0;
 function update(dt){
+ animateAction(dt)
+ if(mode!='play'||motion?.kind=='escape')return
+ if(motion?.kind=='out'&&sees())seen=true
  if(hidden&&entry&&entry.t<1.22){
  entry.t+=dt;if(entry.t<.85&&sees())seen=true
  if(entry.t>=1.22)sound(115,38,.22,.09)
  }
  m.stride=0;swing(dt);time+=dt;ttl-=dt;let h=k=>+!!held[k];
-running=!low&&!hidden&&stamina>.02&&(h('ShiftLeft')||h('ShiftRight'))&&['KeyW','KeyS'].some(h);stamina=Math.min(1,Math.max(0,stamina+dt*(running?-.35:.15)));noise-=dt;if(!hidden){rotateView((h('KeyD')-h('KeyA'))*dt*2.35*pref.turn/100);armTurn+=(turnKick-armTurn)*(1-Math.exp(-19*dt));turnKick*=Math.exp(-8*dt);let u=h('KeyW')-h('KeyS'),v=0,s=dt*(running?3.9:low?1.05:2.05)/Math.max(1,D(u,v)),dx=(C(A)*u-S(A)*v)*s,dy=(S(A)*u+C(A)*v)*s;
+running=!low&&!hidden&&stamina>.02&&(h('ShiftLeft')||h('ShiftRight'))&&['KeyW','KeyS','KeyA','KeyD'].some(h);stamina=Math.min(1,Math.max(0,stamina+dt*(running?-.35:.15)));noise-=dt;if(!hidden&&(!motion||motion.kind=='door')){armTurn+=(turnKick-armTurn)*(1-Math.exp(-19*dt));turnKick*=Math.exp(-8*dt);let u=h('KeyW')-h('KeyS'),v=h('KeyD')-h('KeyA'),s=dt*(running?3.9:low?1.05:2.05)/Math.max(1,D(u,v)),dx=(C(A)*u-S(A)*v)*s,dy=(S(A)*u+C(A)*v)*s;
 movePlayer(dx,dy)}
 if(running&&noise<=0){noise=.36;sound(115,38,.13,.09);if(dist(m)<10&&time>4){goal=[X,Y];heard=true}}if(time<4||flight(X,Y))return;
 let chase=hidden?seen:sees();
 if(chase){goal=[X,Y];heard=false}else if(!goal||D(m.x-goal[0],m.y-goal[1])<.25){heard=false;do{goal=[.5+Math.floor(Math.random()*17),.5+Math.floor(Math.random()*13)]}while(wall(...goal)||(study.locked&&goal[0]>11&&goal[1]>8))}
 if((pathTimer-=dt)<=0){step=clearLine(m.x,m.y,...goal)?goal:route(...goal);pathTimer=.12}
-if(step){let dx=step[0]-m.x,dy=step[1]-m.y,d=D(dx,dy);if(d>.01){m.a=Math.atan2(dy,dx);let s=Math.min(d,dt*(chase?speed[diff]:Math.min(speed[diff],heard?1.65:1.12)));let nx=m.x+C(m.a)*s,ny=m.y+S(m.a)*s,door=doorAt(nx,ny);if(door?.locked||door&&door.f>0&&door.f<1){goal=null;pathTimer=0}else if(door?.shut){away(door,m.x,m.y);door.shut=false;sound(115,40,.35);pathTimer=0}else if(!wall(nx,ny)){m.stride=s/dt;m.phase=((m.phase||0)+s/(m.stride>2?2.45:1.55))%1;m.x=nx;m.y=ny}}}
+if(step){let dx=step[0]-m.x,dy=step[1]-m.y,d=D(dx,dy);if(d>.01){m.a=Math.atan2(dy,dx);let s=Math.min(d,dt*(chase?speed[diff]:Math.min(speed[diff],heard?1.65:1.12)));let nx=m.x+C(m.a)*s,ny=m.y+S(m.a)*s,door=doorAt(nx,ny);if(door?.locked||door&&!door.shut&&door.f===0||door&&door.f>0&&door.f<1){goal=null;pathTimer=0}else if(door?.shut){away(door,m.x,m.y);door.shut=false;sound(115,40,.35);pathTimer=0}else if(!wall(nx,ny)){m.stride=s/dt;m.phase=((m.phase||0)+s/(m.stride>2?2.45:1.55))%1;m.x=nx;m.y=ny}}}
 if(dist(m)<5&&(beat-=dt)<0){sound(82,34,.24,.14);beat=.18+dist(m)*.15}
-if(dist(m)<.67&&(!hidden||seen)&&clearLine(m.x,m.y,X,Y)){mode='caught';seen=!!hidden&&seen;hidden=null;cue=0;if(seen){scare=0;sound(350,48,.5,.075,'triangle');return}scare=0;cry()}}
+if(dist(m)<.67&&(!hidden||seen)&&clearLine(m.x,m.y,X,Y)){mode='caught';motion=null;seen=!!hidden&&seen;hidden=null;cue=0;if(seen){scare=0;sound(350,48,.5,.075,'triangle');return}scare=0;cry()}}
 function rect(x,y,w,h,col){g.fillStyle=col;g.fillRect(x,y,w,h)}
 function oval(x,y,w,h,col){g.fillStyle=col;g.beginPath();g.ellipse(x,y,w,h,0,0,7);g.fill()}
 function tri(x,y,a,b,u,v,col){g.fillStyle=col;g.beginPath();g.moveTo(x,y);g.lineTo(a,b);g.lineTo(u,v);g.fill()}
@@ -305,7 +437,7 @@ function movePlayer(dx,dy){
  }
 }
 function swing(dt){for(let o of doors){
- let before=o.f,next=Math.max(0,Math.min(1,before+(o.shut?-1:1)*dt*3))
+ if(motion?.kind=='door'&&motion.obj===o&&motion.t<.31)continue;let before=o.f,next=Math.max(0,Math.min(1,before+(o.shut?-1:1)*dt*3))
  if(next===before)continue
  setAngle(o,next)
  if(touches(o,X,Y,.149)){setAngle(o,before);if(o.shut)o.shut=false}
@@ -328,7 +460,7 @@ function toggle(){let o=doorway();if(!o||o.f>0&&o.f<1)return
  setAngle(o,1)
  }
  if(o.locked){if(hand!==gold)return say('Кабінет • Золотий ключ');o.locked=false;keys=0;hand=null;say('Кабінет ✓')}
-o.shut=!o.shut;sound(180,42,.35);if(o!==study)ttl=0}
+gesture('door',o,.53);o.shut=!o.shut;sound(180,42,.35);if(o!==study)ttl=0}
 function drop(){if(flight(X,Y))return say("↑ 2 / ↓ 1");if(!hand)return;let r=.8;while(r>0&&(solid(X+r*C(A),Y+r*S(A))||doorAt(X+r*C(A),Y+r*S(A))||!clearLine(X,Y,X+r*C(A),Y+r*S(A))))r=Math.max(0,r-.1);items.push({k:'key',x:X+r*C(A),y:Y+r*S(A),color:hand});keys=0;hand=null;sound(1200,180,.3);say('Ключ на підлозі',.7)}
 let turnKick=0,armTurn=0
 function lockView(){
@@ -341,7 +473,7 @@ function rotateView(delta){
  turnKick=Math.max(-1,Math.min(1,turnKick+delta*2.7))
 }
 function mouseLook(e){
- if(hidden||mode!='play'||(document.pointerLockElement!==c&&e.target!==c))return
+ if(hidden||motion&&motion.kind!='door'||mode!='play'||(document.pointerLockElement!==c&&e.target!==c))return
  rotateView((e.movementX||0)*.003*pref.sense/100)
  pitch=Math.max(-540,Math.min(190,pitch-(e.movementY||0)*.65*pref.sense/100*(pref.invert?-1:1)))
 }
@@ -411,7 +543,7 @@ function modelGrip(color,yaw,roll){
  gripCtx.putImageData(gripImage,0,0)
 }
 function showGrip(){
- let moving=held.KeyW||held.KeyS,dt=Math.min(.07,time-gripTime)
+ let moving=held.KeyW||held.KeyS||held.KeyA||held.KeyD,dt=Math.min(.07,time-gripTime)
  if(dt<0||dt>=.032||gripColor!==hand){
  gripTime=time;gripColor=hand
  if(moving)strideGrip+=Math.max(0,dt)*(running?12:7)
@@ -553,7 +685,7 @@ function drawDesk(o,q,i,mid,a,b){
 
 let entry=null
 function pick(){
- if(hidden||mode!='play'||flight(X,Y))return null
+ if(motion||hidden||mode!='play'||flight(X,Y))return null
  const a=C(A),b=S(A),eye=low?150:255
  let best=1.65,result=null
  for(let o of doors){let q=doorRay(o,a,b);if(q)best=Math.min(best,q.d)}
@@ -597,6 +729,12 @@ function enterLocker(o){
 }
 function progress(t,a,b){let f=Math.min(1,Math.max(0,(t-a)/(b-a)));return f*f*(3-2*f)}
 function lockerFrame(){
+ if(motion?.kind=='out'){
+ let save=[X,Y,A,pitch],k=progress(motion.t,.2,.91)
+ X=hidden.x+(X-hidden.x)*k;Y=hidden.y+(Y-hidden.y)*k
+ A=entry.out;pitch=-24*S(k*Math.PI)
+ renderView();[X,Y,A,pitch]=save;return
+ }
  let t=entry.t,k=progress(t,.22,.85),open=progress(t,0,.38),close=progress(t,.88,1.22)
  let o=hidden,save=[X,Y,A,pitch]
  X+=(o.x-X)*k;Y+=(o.y-Y)*k
@@ -607,6 +745,14 @@ function lockerFrame(){
  ;[X,Y,A,pitch]=save
 }
 function lockerOverlay(){
+ if(motion?.kind=='out'){
+ let t=motion.t,k=progress(t,0,.49),f=progress(t,.24,.82)
+ g.save();g.globalAlpha=1-f
+ rect(0,0,145*(1-f),450,'#070d10');rect(655+145*f,0,145*(1-f),450,'#070d10')
+ g.translate(145*(1-f),0);g.scale(Math.max(.001,1-k),1)
+ for(let j=0;j<450;j+=55){rect(0,j,510,38,'#050a0c');rect(0,j+36,510,2,'#233034')}
+ g.restore();return
+ }
  let t=entry.t,k=progress(t,.18,.7),open=progress(t,0,.37),close=progress(t,.87,1.22)
  if(t<.75){
  let w=360+560*k,h=w*1.14,x=400-w/2,y=225-h/2
@@ -624,7 +770,7 @@ function lockerOverlay(){
 function view(){
  if(hidden&&entry&&mode=='play')lockerFrame()
  else renderView()
- if(mode=='play'&&!hidden){
+ if(mode=='play'&&!hidden&&!motion){
  oval(400,225,4,4,'#0009');oval(400,225,2.7,2.7,'white')
  if(target){g.strokeStyle='#ffdd98';g.lineWidth=1.5;g.beginPath();g.arc(400,225,7,0,Math.PI*2);g.stroke()}
  }
@@ -642,7 +788,7 @@ z.fill(d,i,i+pref.quality);let h=510/d,t=mid-h*((low?.706:.5)-elevation()),p=(si
 let visible=[]
 for(let o of desks){let q=hitLocker(o,X,Y,a,b);if(q&&q.d<d)visible.push([o,q])}
 visible.sort((l,r)=>r[1].d-l[1].d)
-for(let [o,q] of visible)drawDesk(o,q,i,mid,a,b);stairRay(a,b,i,mid,d)
+for(let [o,q] of visible)drawDesk(o,q,i,mid,a,b);for(let o of desks)if(o.slide)drawerColumn(o,i,mid,a,b,d);stairRay(a,b,i,mid,d)
 }
 target=pick();
 for(let o of [...items,m].sort((a,b)=>dist(b)-dist(a))){let dx=o.x-X,dy=o.y-Y,d=dx*ca+dy*sa,r=dy*ca-dx*sa;
@@ -654,16 +800,16 @@ if(hidden&&entry)lockerOverlay()
 hud.textContent=(level?'Ⅱ　':'Ⅰ　')+rooms[Math.floor(Y/4)*3+(X<5?0:X<11?1:2)]+'　 •　 Ніч '+night+'/5　　Ключі '+keys+'　　Замки '+(locks+Number(unlocked))+'/3　　'+(read?'📜 ✓':'')
 rect(25,417,125,5,'#182729');rect(25,417,125*stamina,5,running?'#ff8752':'#ade6cd');if(running){g.fillStyle='#ffae73';g.font='13px sans-serif';g.textAlign='left';g.fillText(L('ШУМ'),25,407)}
 msg.textContent=hidden?(seen?'Тебе помітили! E — Вийти':'Шафа • E — Вийти'):ttl>0?tip:target?'E — '+(target.k=='desk'?(!target.open?'Відчинити • Шухляда':target.color?'Взяти ключ':target.name):(target.k=='stairs'?(level?'↓ 1':'↑ 2'):names[target.k])):''
-if(!hidden&&mode=='play'){near=flight(X,Y)?null:doorway();if(near)msg.textContent+='  F — '+(near.locked?'Кабінет • Золотий ключ':near.shut?'Відчинити':'Зачинити');if(low)hud.textContent+=' • Присідання';showGrip()}
+if(!hidden&&mode=='play'){near=flight(X,Y)?null:doorway();if(near)msg.textContent+='  F — '+(near.locked?'Кабінет • Золотий ключ':near.shut?'Відчинити':'Зачинити');if(low)hud.textContent+=' • Присідання';if(motion?.kind=='escape')exitOverlay();drawHand()}
 if(mode=='pad'||mode=='note'){rect(0,0,800,450,'#04080cdd');g.textAlign='center';g.fillStyle='#ffdcac';g.font='bold 54px monospace';g.fillText(mode=='note'?code:input.padEnd(4,'_'),400,230);msg.textContent=mode=='note'?'Запам’ятай код • Esc — Назад':'Введи код • Enter — Підтвердити • Esc — Назад'}
 if(mode=='play'&&flight(X,Y)){hud.textContent='Ⅰ  '+ '▰'.repeat(Math.floor(15*rise(X)))+'▱'.repeat(15-Math.floor(15*rise(X)))+'  Ⅱ';msg.textContent='W / S'}
-hud.textContent=L(hud.textContent);msg.textContent=L(msg.textContent);if(mode=='caught'&&seen){abduction();return}if(mode=='caught'){msg.textContent=seen?'Він витягнув тебе з шафки!':'';rect(0,0,800,450,'#380712');g.save();let s=5+Math.min(1,scare*5)*8;g.translate(400+12*S(scare*85),225+s*24);g.scale(s,s);cat();g.restore()}}
+hud.textContent=L(hud.textContent);msg.textContent=L(shortcuts(msg.textContent));if(mode=='caught'&&seen){abduction();return}if(mode=='caught'){msg.textContent=seen?'Він витягнув тебе з шафки!':'';rect(0,0,800,450,'#380712');g.save();let s=5+Math.min(1,scare*5)*8;g.translate(400+12*S(scare*85),225+s*24);g.scale(s,s);cat();g.restore()}}
 function frame(t){let dt=Math.min(.05,(t-last)/1000);last=t;if(mode=='play')update(dt);if(mode=='caught'&&(scare+=dt)>(seen?3.5:1)){if(night<5){mode='retry';menu('Ніч '+(night+1), (seen?'Шафа • ':'Тебе спіймали • ')+'Збережено ✓','Продовжити')}else{mode='lost';menu('Тебе спіймали',seen?'Тебе помітили':'Шафа • E → Сховатися','Ще раз')}}if(['play','note','pad','caught'].includes(mode))view();requestAnimationFrame(frame)}
 const defaults={quality:2,light:100,sense:100,turn:100,volume:75,invert:false}
 let pref={...defaults}
 try{Object.assign(pref,JSON.parse(localStorage.getItem('nine.ui.v1')||'{}'))}catch{}
 function applyPrefs(){c.style.filter='brightness('+pref.light+'%)';try{localStorage.setItem('nine.ui.v1',JSON.stringify(pref))}catch{}}
-function panel(title,body){
+function panel(title,body){waitingKey=null;
  cover.style.display='grid'
  cover.innerHTML=L('<section><b>IX　 /　 Тіні дому</b><h1>'+title+'</h1>'+body+'</section>')
 }
@@ -675,16 +821,15 @@ function home(){
 function by(id){return document.getElementById(id)}
 function back(){if(mode=='pause')menu('Пауза','','Продовжити');else home()}
 function helpScreen(){
- panel('Керування','<article>W / S　 Рух<br>A / D · 🖱　 Огляд<br>Shift　 Біг　 ·　 Ctrl　 Присідання<br>E / Є　 ⊙ Дія · W / S ↑ 2 / ↓ 1<br>F　 Відчинити / Зачинити<br>Space　 Кинути ключ<br>Enter　 Підтвердити<br>Esc　 Пауза</article><button id="back">Назад</button>')
- by('back').onclick=back
+ bindingsPage();by('back').onclick=()=>{waitingKey=null;home()}
 }
 function slider(key,title,min,max){return '<label>'+title+'<output>'+pref[key]+'%</output><input type="range" min="'+min+'" max="'+max+'" step="5" data-key="'+key+'" value="'+pref[key]+'"></label>'}
 function settings(game){
  panel('Налаштування','<nav><button id="video" aria-pressed="'+!game+'">Графіка</button><button id="game" aria-pressed="'+game+'">Гра</button><button id="lng">🌐 Мова</button></nav><article>'+(game?
- slider('sense','Чутливість миші',20,250)+slider('turn','Швидкість повороту A / D',30,200)+slider('volume','Гучність',0,100)+'<label><input id="flip" type="checkbox"> Інвертувати рух миші по вертикалі</label>':
- '<label>Деталізація стін <select id="quality"><option value="4">Низька</option><option value="2">Середня</option><option value="1">Висока</option></select></label>'+slider('light','Яскравість',60,180))+'</article><button id="back">Назад</button><button id="restore">Відновити стандартні</button>')
+ slider('sense','Чутливість миші',20,250)+slider('volume','Гучність',0,100)+'<label><input id="flip" type="checkbox"> Інвертувати рух миші по вертикалі</label>':
+ '<label>Деталізація стін <select id="quality"><option value="4">Низька</option><option value="2">Середня</option><option value="1">Висока</option></select></label>'+slider('light','Яскравість',60,180))+'</article><button id="back">Назад</button><button id="keys">⌨ Керування</button><button id="restore">Відновити стандартні</button>')
  by('lng').onclick=languages;by('video').onclick=()=>settings(false);by('game').onclick=()=>settings(true);by('back').onclick=back
- by('restore').onclick=()=>{pref={...defaults};applyPrefs();view();settings(game)}
+ by('keys').onclick=bindingsPage;by('restore').onclick=()=>{pref={...defaults};applyPrefs();view();settings(game)}
  if(game){by('flip').checked=pref.invert;by('flip').onchange=e=>{pref.invert=e.target.checked;applyPrefs()}}
  else{by('quality').value=pref.quality;by('quality').onchange=e=>{pref.quality=+e.target.value;applyPrefs();view()}}
  for(let el of cover.querySelectorAll('[data-key]'))el.oninput=()=>{pref[el.dataset.key]=+el.value;el.previousElementSibling.textContent=el.value+'%';applyPrefs()}

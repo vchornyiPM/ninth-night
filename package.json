@@ -5,9 +5,9 @@
   "type": "module",
   "scripts": {
     "dev": "node scripts/baseline.mjs && vite src --host 127.0.0.1",
-    "build": "node scripts/baseline.mjs && tsc --noEmit && vite build src --base ./ --outDir ../dist --emptyOutDir",
+    "build": "node scripts/baseline.mjs && tsc --noEmit && vite build src --base ./ --outDir ../dist --emptyOutDir && node scripts/offline.mjs",
     "preview": "vite preview --outDir dist --host 127.0.0.1",
-    "test": "node scripts/baseline.mjs && node tests/run.cjs",
+    "test": "node scripts/baseline.mjs && node tests/run.cjs && node tests/world.mjs",
     "check": "npm test && npm run build"
   },
   "dependencies": {

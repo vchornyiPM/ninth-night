@@ -1,13 +1,12 @@
-import { probe } from "../render/probe";
-const status = document.querySelector<HTMLElement>("#status")!;
+import { startGame } from "../game/runtime.js";
+import { createWorld } from "../render/world.js";
+import face from "../game/face.webp?inline";
+import cry from "../game/cry.pcm?url&inline";
 try {
-  const revision = probe(document.querySelector("canvas")!);
-  status.textContent =
-    "Three.js r" +
-    revision +
-    " · Сцену побудовано. Перевірте, чи видно 15 сходинок.";
-} catch (error) {
-  status.textContent =
-    "Не вдалося показати 3D-сцену. Перевірте підтримку WebGL 2. Версія 1.0 доступна нижче.";
-  console.error(error);
+  const canvas = document.querySelector<HTMLCanvasElement>("#world")!;
+  const world = createWorld(canvas);
+  startGame(world, { face, cry });
+} catch (e) {
+  console.error(e);
+  document.getElementById("fallback")!.hidden = false;
 }

@@ -1,56 +1,238 @@
 <!doctype html>
 <html lang="uk">
-  <meta charset="utf-8" /><meta
-    name="viewport"
-    content="width=device-width,initial-scale=1"
-  /><title>Дев’ята ніч · Тестова збірка</title>
-  <style>
-    body {
-      margin: 0;
-      background: #081113;
-      color: #edf2ec;
-      font: 16px/1.5 system-ui;
-    }
-    main {
-      max-width: 900px;
-      margin: 6vh auto;
-      padding: 24px;
-    }
-    h1 {
-      font: clamp(36px, 6vw, 68px) Georgia;
-      margin: 12px 0;
-    }
-    small,
-    a {
-      color: #edbd87;
-    }
-    small {
-      letter-spacing: 3px;
-    }
-    canvas {
-      width: 100%;
-      height: 46vh;
-      display: block;
-      margin: 20px 0;
-    }
-    a {
-      display: inline-block;
-      margin: 12px 22px 0 0;
-    }
-  </style>
-  <main>
-    <small>IX / ТЕСТОВА ЗБІРКА</small>
-    <h1>Дев’ята ніч</h1>
-    <p>
-      Перевірка 3D-графіки перед перенесенням гри. У сцені мають бути сходи,
-      освітлення й тіні.
-    </p>
-    <canvas></canvas>
-    <p id="status" role="status">Завантаження…</p>
-    <a href="./classic.html">Грати у версію 1.0</a
-    ><a href="https://vchornyipm.github.io/ninth-night/"
-      >Відкрити публічну гру</a
-    >
-  </main>
-  <script type="module" src="./platform/main.ts"></script>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Дев’ята ніч • Тіні дому</title>
+    <style>
+      body {
+        margin: 0;
+        background: #05090b;
+        color: #eee;
+        font: 18px system-ui;
+      }
+      canvas {
+        width: 100vw;
+        height: 100vh;
+        display: block;
+      }
+      #hud,
+      #msg,
+      #cover {
+        position: fixed;
+        left: 0;
+        right: 0;
+        text-align: center;
+        text-shadow: 0 2px 6px black;
+      }
+      #hud {
+        top: 4%;
+        color: #ffe0a2;
+      }
+      #msg {
+        bottom: 8%;
+        white-space: pre-line;
+      }
+      #cover {
+        inset: 0;
+        background: linear-gradient(90deg, #03090ef5, #08151999);
+        display: grid;
+        place-content: center;
+        line-height: 1.8;
+      }
+      h1 {
+        font: 900 8vw Georgia;
+        margin: 0;
+        color: #dfeedd;
+        letter-spacing: -0.05em;
+      }
+      b {
+        color: #ffac72;
+        letter-spacing: 5px;
+      }
+      button {
+        background: #ffbc83;
+        color: #17100d;
+        border: none;
+        padding: 15px 40px;
+        font: bold 17px system-ui;
+        cursor: pointer;
+        margin: 14px;
+      }
+      small {
+        color: #abc4c3;
+      }
+      #cover {
+        overflow: auto;
+        align-content: safe center;
+        padding: 18px;
+        background: linear-gradient(90deg, #050c12d9, #050a1066);
+      }
+      section {
+        width: min(450px, 86vw);
+        padding: clamp(12px, 3vw, 34px);
+        background: #091318ed;
+        border: 1px solid #53615c;
+        box-shadow: 0 20px 70px #0009;
+      }
+      section h1 {
+        font-size: clamp(26px, 6vw, 51px);
+        margin: 8px 0 17px;
+      }
+      section button,
+      #cover > button {
+        display: block;
+        width: 100%;
+        margin: 8px auto;
+        padding: 12px;
+        background: #1f3136;
+        color: #edf4ee;
+        border: 1px solid #486061;
+      }
+      #go,
+      #back,
+      button[aria-pressed="true"] {
+        background: #ffbc83;
+        color: #241810;
+      }
+      button:hover,
+      button:focus-visible {
+        outline: 2px solid #ffce99;
+        filter: brightness(1.17);
+      }
+      nav {
+        display: flex;
+        gap: 8px;
+      }
+      article {
+        text-align: left;
+        font-size: 16px;
+        margin: 15px 0;
+      }
+      label {
+        display: block;
+        margin: 10px 0;
+      }
+      output,
+      select {
+        float: right;
+        color: #ffd2a9;
+      }
+      select {
+        background: #20323a;
+        padding: 6px;
+        color: white;
+      }
+      input {
+        accent-color: #ffbc83;
+      }
+      input[type="range"] {
+        width: 100%;
+        display: block;
+        margin: 10px 0;
+      }
+      #restore {
+        font-size: 14px;
+        background: transparent;
+      }
+      #cover > select {
+        float: none;
+        color: #fff;
+      }
+      .langs {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 4px;
+      }
+      .langs button {
+        margin: 0;
+        padding: 7px;
+      }
+      nav button {
+        padding: 9px 3px;
+        min-width: 0;
+        font-size: 14px;
+      }
+      section h1 {
+        font-size: clamp(24px, 5vw, 39px);
+      }
+      #cover {
+        overflow: auto;
+      }
+      #cover > h1 {
+        font-size: 7vw;
+      }
+      .binds {
+        margin: 4px 0;
+      }
+      .binds div {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        font-size: 15px;
+      }
+      .binds button {
+        width: 44%;
+        padding: 4px;
+        margin: 2px 0;
+        font-size: 14px;
+      }
+      #keys {
+        padding: 9px;
+      }
+      #world,
+      #c {
+        position: fixed;
+        inset: 0;
+      }
+      #world {
+        pointer-events: none;
+      }
+      #hud,
+      #msg {
+        pointer-events: none;
+      }
+      #hud {
+        font-size: clamp(12px, 1.3vw, 19px);
+      }
+      #msg {
+        white-space: pre-line;
+      }
+      #c {
+        background: radial-gradient(
+          ellipse at center,
+          transparent 35%,
+          #04060a70 100%
+        );
+      }
+      #cover {
+        background: linear-gradient(90deg, #050c12bb, #08111a33);
+      }
+      section {
+        box-shadow: 0 12px 60px #000b;
+        border-top: 2px solid #bc835a;
+      }
+      #fallback {
+        position: fixed;
+        inset: 0;
+        background: #111b20;
+        padding: 15vh 8vw;
+      }
+      a {
+        color: #ffbc83;
+      }
+    </style>
+  </head>
+  <body>
+    <canvas id="world"></canvas
+    ><canvas id="c" width="800" height="450"></canvas>
+    <div id="hud"></div>
+    <div id="msg"></div>
+    <div id="cover"></div>
+    <aside id="fallback" hidden>
+      Не вдалося запустити 3D. Перевір підтримку WebGL 2 або
+      <a href="./classic.html">запусти класичну гру</a>.
+    </aside>
+    <script type="module" src="./platform/main.ts"></script>
+  </body>
 </html>

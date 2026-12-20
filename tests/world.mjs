@@ -1,0 +1,401 @@
+import { createWorld } from "../src/render/world.js";
+import { startGame } from "../src/game/runtime.js";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { Vector3 } from "three";
+let seed = 741;
+Math.random = () =>
+  (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
+Object.defineProperty(globalThis, "localStorage", {
+  value: {
+    getItem() {
+      return null;
+    },
+    setItem() {},
+  },
+});
+const gradient = () => ({ addColorStop() {} });
+const ctx = new Proxy(
+  {
+    createLinearGradient: gradient,
+    createRadialGradient: gradient,
+    createImageData: (w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }),
+  },
+  { get: (t, k) => t[k] ?? (() => {}) },
+);
+const canvas = () => ({
+  style: {},
+  clientWidth: 1280,
+  clientHeight: 720,
+  getContext: () => ctx,
+});
+const nodes = {
+  world: canvas(),
+  c: canvas(),
+  cover: {
+    style: {},
+    appendChild() {},
+    querySelector: () => nodes.start,
+    querySelectorAll: () => [],
+  },
+  hud: {},
+  msg: {},
+  start: { selectedIndex: 1 },
+};
+let tick, mouse;
+globalThis.document = {
+  createElement: canvas,
+  getElementById: (id) =>
+    id === "back" ? null : (nodes[id] ?? (nodes[id] = {})),
+  documentElement: {},
+  addEventListener: (k, fn) => {
+    if (k === "mousemove") mouse = fn;
+  },
+};
+globalThis.Image = class {
+  naturalWidth = 560;
+};
+globalThis.window = globalThis;
+globalThis.requestAnimationFrame = (f) => (tick = f);
+globalThis.AudioContext = class {
+  resume() {}
+  createGain() {
+    return { gain: { exponentialRampToValueAtTime() {} }, connect() {} };
+  }
+  createOscillator() {
+    return {
+      frequency: { exponentialRampToValueAtTime() {} },
+      connect(n) {
+        return n;
+      },
+      start() {},
+      stop() {},
+    };
+  }
+  createBuffer(c, n) {
+    return { getChannelData: () => new Float32Array(n) };
+  }
+  createBufferSource() {
+    return { connect() {}, start() {} };
+  }
+};
+const world = createWorld(nodes.world, {
+  setSize() {},
+  shadowMap: {},
+  render() {},
+});
+const game = startGame(world, {
+  face: "",
+  cry:
+    "data:audio/pcm;base64," +
+    readFileSync("src/game/cry.pcm").toString("base64"),
+});
+const { state, inspect, update, view } = game;
+nodes.go.onclick();
+nodes.start.onclick();
+assert.equal(state().mode, "play");
+const key = (code) => game.keyboard({ code });
+function move(code, t) {
+  key(code);
+  for (let n = 0; n < t; n++) update(0.025);
+  window.onkeyup({ code });
+}
+move("KeyW", 38);
+assert(state().X > 8 && state().X < 9);
+view();
+assert(world.camera.position.y > 1);
+move("KeyW", 38);
+assert.equal(state().level, 1);
+move("KeyS", 76);
+assert.equal(state().level, 0);
+mouse({ target: nodes.c, movementX: 80, movementY: 5 });
+assert(state().A > 0);
+console.log("Stairs, mouse and scene initialization PASS");
+function sight(o, from, to) {
+  const d = to.clone().sub(from);
+  return world.pick({
+    ...state(),
+    level: from.y >= 1.16 ? 1 : 0,
+    items: state().levels[from.y >= 1.16 ? 1 : 0].list,
+    X: from.x,
+    Y: from.z,
+    A: Math.atan2(d.z, d.x),
+    pitch: 465 * Math.atan2(d.y, Math.hypot(d.x, d.z)),
+  });
+}
+function check(o, from, to) {
+  let hit = sight(o, from, to);
+  assert(
+    hit === o,
+    JSON.stringify({
+      name: o.name || o.k,
+      x: o.x,
+      z: o.y,
+      hit: hit?.k,
+      from,
+      to,
+    }),
+  );
+}
+const tested = new Set();
+for (let n = 0; n < 16; n++) {
+  game.reset();
+  const s = state();
+  for (let l = 0; l <= 1; l++)
+    for (let o of s.levels[l].list) {
+      const y = l * 1.16;
+      const from = new Vector3(o.x + o.fx, y + 0.56, o.y + o.fy);
+      const dest = (d, h, side = 0) =>
+        new Vector3(
+          o.x + d * o.fx + side * o.fy,
+          y + h,
+          o.y + d * o.fy - side * o.fx,
+        );
+      if (o.k === "box") {
+        check(o, from, dest(0.344, 0.476, 0.218));
+        assert.notEqual(sight(o, from, dest(0.29, 0.48)), o);
+      } else if (o.k === "desk") {
+        if (!o.open) {
+          check(o, from, dest(0.35, 0.157));
+          o.slide = 1;
+          o.open = true;
+        }
+        if (o.color) {
+          tested.add(o.x + "-" + o.y);
+          check(
+            o,
+            from,
+            dest(
+              o.slide ? 0.445 : 0,
+              o.slide ? 0.195 : o.name === "Ванна" ? 0.242 : 0.289,
+            ),
+          );
+        }
+      } else if (o.k === "exit")
+        check(o, new Vector3(8.5, 0.56, 2), new Vector3(8.5, 0.5, 1.04));
+      else if (o.k === "note")
+        check(
+          o,
+          new Vector3(13.5, y + 0.56, 2.5),
+          new Vector3(13.5, y + 0.376, 3.5),
+        );
+    }
+}
+assert.equal(tested.size, 6);
+console.log("3D ray targets PASS", tested);
+assert.equal(tested.size, 6);
+const wait = (t) => {
+  for (let i = 0; i < t; i++) {
+    // Isolate progression from chase; test capture separately below.
+    Object.assign(state().m, { x: 15.5, y: 11.5 });
+    update(1 / 41);
+  }
+};
+function face(a, p = 0) {
+  const s = state();
+  mouse({
+    target: nodes.c,
+    movementX: (a - s.A) / 0.003,
+    movementY: (s.pitch - p) / 0.65,
+  });
+}
+function walkTo(x, z) {
+  const s = state(),
+    walk = (q) => Math.round(q - 0.5);
+  let q = [[walk(s.X), walk(s.Y), []]],
+    done = new Set(),
+    path;
+  for (const [a, b, steps] of q) {
+    let id = a + 32 * b;
+    if (done.has(id)) continue;
+    done.add(id);
+    if (a === walk(x) && b === walk(z)) {
+      path = steps;
+      break;
+    }
+    for (const [i, j] of [
+      [a + 1, b],
+      [a, b + 1],
+      [a - 1, b],
+      [a, b - 1],
+    ]) {
+      if (s.M[j]?.[i] !== "." || (j === 6 && i >= 7 && i <= 9)) continue;
+      if (
+        s.items.some(
+          (o) =>
+            ["desk", "box"].includes(o.k) &&
+            Math.floor(o.x) === i &&
+            Math.floor(o.y) === j,
+        )
+      )
+        continue;
+      if (
+        s.doors.some(
+          (o) => o.x === i && o.y === j && o.locked && !inspect().hand,
+        )
+      )
+        continue;
+      q.push([i, j, [...steps, [i, j]]]);
+    }
+  }
+  assert(path, "Route to " + x + "," + z);
+  for (const [i, j] of path) {
+    const a = state();
+    face(Math.atan2(j + 0.5 - a.Y, i + 0.5 - a.X));
+    const door = a.doors.find((o) => o.x === i && o.y === j);
+    if (door?.shut) {
+      key("KeyF");
+      wait(24);
+    }
+    for (let n = 0; n < 40; n++) {
+      const pos = state(),
+        dx = i + 0.5 - pos.X,
+        dz = j + 0.5 - pos.Y;
+      if (Math.hypot(dx, dz) < 0.035) break;
+      const dir = Math.atan2(dz, dx);
+      face(dir);
+      key("KeyW");
+      wait(1);
+      window.onkeyup({ code: "KeyW" });
+      if (Math.hypot(state().X - pos.X, state().Y - pos.Y) < 0.02) {
+        const hinge = a.doors.find(
+          (o) => !o.shut && Math.hypot(o.cx - pos.X, o.cy - pos.Y) < 1,
+        );
+        assert(hinge, "unexpected obstruction");
+        face(Math.atan2(pos.Y - hinge.cy, pos.X - hinge.cx));
+        key("KeyW");
+        wait(5);
+        window.onkeyup({ code: "KeyW" });
+      }
+    }
+    assert(
+      Math.hypot(state().X - i - 0.5, state().Y - j - 0.5) < 0.1,
+      "Blocked at " + i + "," + j + " from " + a.X + "," + a.Y,
+    );
+  }
+}
+function aim(o, d, h, x = 0) {
+  const s = state(),
+    dx = o.x + (o.fx || 0) * d + x - s.X,
+    dz = o.y + (o.fy || 0) * d - s.Y;
+  face(Math.atan2(dz, dx), 465 * Math.atan2(h - 0.56, Math.hypot(dx, dz)));
+  assert(world.pick(state()) === o, "Miss " + o.k + " " + o.x + " " + o.y);
+  key("KeyE");
+  wait(26);
+}
+function take(color) {
+  const o = state().items.find((o) => o.color === color);
+  walkTo(o.x + o.fx, o.y + o.fy);
+  if (!o.open) aim(o, 0.35, 0.157);
+  aim(
+    o,
+    o.slide ? 0.445 : 0,
+    o.slide ? 0.195 : o.name === "Ванна" ? 0.242 : 0.289,
+  );
+  assert.equal(inspect().hand, color);
+}
+function exit() {
+  walkTo(8.5, 1.5);
+  aim(
+    state().items.find((o) => o.k === "exit"),
+    0,
+    0.5,
+  );
+}
+function changeFloor() {
+  let l = state().level;
+  walkTo(l ? 10.5 : 6.5, 6.5);
+  face(l ? Math.PI : 0);
+  key("KeyW");
+  wait(80);
+  window.onkeyup({ code: "KeyW" });
+  assert.equal(state().level, 1 - l);
+}
+game.reset();
+take("#ffd238");
+walkTo(13.5, 7.5);
+face(Math.PI / 2);
+key("KeyF");
+wait(26);
+assert(!inspect().hand);
+take("#ff4337");
+exit();
+changeFloor();
+take("#36baff");
+walkTo(13.5, 2.5);
+aim(
+  state().items.find((o) => o.k === "note"),
+  0,
+  0.376,
+);
+assert.equal(state().mode, "note");
+key("KeyQ");
+changeFloor();
+exit();
+exit();
+assert.equal(state().mode, "pad");
+for (const d of inspect().code) game.keyboard({ key: d, code: "Digit" + d });
+key("Enter");
+exit();
+view();
+wait(22);
+assert.equal(state().mode, "win");
+console.log("Full keyboard escape PASS");
+nodes.start.onclick();
+for (let n = 1; n <= 5; n++) {
+  assert.equal(inspect().night, n);
+  const s = state();
+  Object.assign(s.m, { x: s.X - 0.4, y: s.Y, a: 0 });
+  for (let i = 0; i < 84 && state().mode === "play"; i++) update(0.05);
+  assert.equal(state().mode, "caught");
+  for (let i = 0; i < 23; i++) tick((n * 100 + i) * 60);
+  assert.equal(state().mode, n === 5 ? "lost" : "retry");
+  if (n < 5) nodes.start.onclick();
+}
+console.log("Five nights and defeat PASS");
+nodes.start.onclick();
+walkTo(3.5, 7.5);
+const locker = state().items.find(
+  (o) => o.k === "box" && o.x === 4.5 && o.y === 7.5,
+);
+const hide = () => {
+  const dx = locker.x - 0.344 - state().X,
+    dz = locker.y + 0.218 - state().Y;
+  face(Math.atan2(dz, dx), 465 * Math.atan2(0.476 - 0.56, Math.hypot(dx, dz)));
+  assert(world.pick(state()) === locker);
+  key("KeyE");
+  assert(state().hidden === locker);
+};
+hide();
+for (let i = 0; i < 27; i++) {
+  update(0.05);
+  if (i % 6 === 0) view();
+}
+assert(!inspect().seen);
+key("KeyE");
+wait(38);
+assert.equal(state().hidden, null);
+Object.assign(state().m, { x: state().X - 1, y: state().Y, a: 0 });
+hide();
+assert(inspect().seen);
+for (let i = 0; i < 25 && state().mode === "play"; i++) update(0.05);
+assert.equal(state().mode, "caught");
+for (let i = 0; i < 78; i++) tick(40000 + i * 60);
+assert.equal(state().mode, "retry");
+console.log("Locker escape, witnessed entry and scare PASS");
+nodes.start.onclick();
+game.reset();
+move("KeyW", 76);
+assert.equal(state().level, 1);
+move("KeyS", 76);
+assert.equal(state().level, 0);
+key("ControlLeft");
+view();
+assert.equal(world.camera.position.y, 0.305);
+key("ControlLeft");
+delete nodes.back;
+key("Escape");
+assert.equal(state().mode, "pause");
+nodes.start.onclick();
+assert.equal(state().mode, "play");
+console.log("Crouch and pause PASS");

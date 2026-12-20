@@ -53,6 +53,11 @@ export function createWorld(
       current = s.levels;
     }
     objects.sync(s);
+    const lit = s.gear?.on && !s.hidden;
+    beam.intensity = lit ? 10 : 3.8;
+    beam.distance = lit ? 12 : 7.8;
+    beam.angle = lit ? 0.68 : 0.87;
+    beam.color.setHex(lit ? 0xe4efff : 0xffe6bd);
     const climbing = s.X >= 7 && s.X < 10 && s.Y >= 6 && s.Y < 7;
     let floor = climbing ? (s.X - 7) / 3 : s.level;
     const w = Math.max(1, canvas.clientWidth),

@@ -1,3 +1,4 @@
+import { toolModel } from "./tools.js";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { oval, fiber } from "./model.js";
 const profiles = new Map();
@@ -293,6 +294,11 @@ export function props(scene, s, k) {
     roots.push(root);
     for (const o of s.levels[l].list) {
       const p = group(root, o.x, 0, o.y, Math.atan2(o.fx || 0, o.fy || 0));
+      if (o.k === "gear") {
+        const model = toolModel(p, o.type, k, o);
+        model.position.y = o.height;
+        events.push(() => (model.visible = !o.taken));
+      }
       if (o.k === "box") locker(p, o);
       if (o.k === "desk") desk(p, o);
       if (o.k === "exit") exit(p, o);

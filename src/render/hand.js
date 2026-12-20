@@ -1,3 +1,4 @@
+import { toolModel } from "./tools.js";
 import * as T from "three";
 import { form, oval, mesh, fiber } from "./model.js";
 export function handModel({ group, mat, box }) {
@@ -79,6 +80,13 @@ export function handModel({ group, mat, box }) {
     oval(parent, nail, 0, -0.005, r * 0.83, r * 0.63, r * 0.95, r * 0.15);
     fingers.push({ base, joints });
   }
+  const tools = {};
+  for (const name of ["hammer", "pick"]) {
+    const model = toolModel(wrist, name, { group, box, mat });
+    model.position.set(-0.065, 0.194, -0.042);
+    model.scale.setScalar(0.68);
+    tools[name] = model;
+  }
   const key = group(wrist, -0.076, 0.174, -0.046);
   const metal = new T.MeshStandardMaterial({ roughness: 0.28, metalness: 0.4 });
   mesh(key, metal, new T.TorusGeometry(0.032, 0.006, 10, 36));
@@ -105,7 +113,18 @@ export function handModel({ group, mat, box }) {
     const reach = q === "out" ? 0 : smooth(0, 0.42) * (1 - smooth(0.48, 1));
     const turn = s.armTurn || 0;
     const color = q === "unlock" && t < 0.49 ? action.start : s.hand;
-    key.visible = !!color;
+    for (const [name, model] of Object.entries(tools)) {
+      model.visible = name === q;
+      model.rotation.set(
+        name === "hammer" ? 1.5 : 0,
+        0,
+        1.3 +
+          (name === "hammer"
+            ? 0.85 * Math.sin(t * 7)
+            : 0.17 * Math.sin(t * 26)),
+      );
+    }
+    key.visible = !!color && q !== "hammer" && q !== "pick";
     if (color) metal.color.set(color);
     key.rotation.set(
       0.18,
@@ -131,7 +150,7 @@ export function handModel({ group, mat, box }) {
     });
     let x = 0,
       y = q === "drawer" ? -0.08 * (action.obj.slide || 0) : 0;
-    if (q === "door") {
+    if (q === "door" || q === "pick" || q === "hammer") {
       const o = action.obj;
       const v = new T.Vector3(
         o.cx + 0.34 * o.u,

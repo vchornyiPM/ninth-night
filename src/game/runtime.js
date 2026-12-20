@@ -62,6 +62,14 @@ export function startGame(world, assets) {
     view();
     languages();
   }
+  const gearNames = {
+    torch: "Ліхтарик",
+    battery: "Батарейки",
+    hammer: "Молоток",
+    pick: "Відмички",
+  };
+  let gear, impact;
+  const charge = 90;
   function floors() {
     let first = items;
     let second = first
@@ -86,6 +94,14 @@ export function startGame(world, assets) {
         f: 0,
       })),
     }));
+    for (const [l, type, x, y, height] of [
+      [0, "torch", 6.5, 5.5, 0.066],
+      [0, "hammer", 14.42, 7.5, 0.31],
+      [0, "battery", 2.5, 11.6, 0.305],
+      [1, "battery", 14.42, 7.5, 0.304],
+      [1, "pick", 3.5, 11.5, 0.283],
+    ])
+      levels[l].list.push({ k: "gear", type, x, y, height });
     loadFloor(0);
   }
   function loadFloor(i) {
@@ -164,6 +180,15 @@ export function startGame(world, assets) {
   function reset() {
     motion = null;
     entry = null;
+    gear = {
+      torch: false,
+      on: false,
+      left: 0,
+      battery: 0,
+      hammer: false,
+      pick: false,
+    };
+    impact = null;
     night = 1;
     noise = 0;
     stamina = 1;
@@ -267,6 +292,8 @@ export function startGame(world, assets) {
       low = false;
       if (mode == "retry") {
         if (level) switchFloor(0);
+        gear.on = false;
+        impact = null;
         night++;
         X = 6.45;
         Y = 6.5;
@@ -328,6 +355,10 @@ export function startGame(world, assets) {
     let o = pick();
     if (!o) return;
     sound(450, 130, 0.2);
+    if (o.k === "gear") {
+      if (!o.taken) gesture("collect", o, 0.5);
+      return;
+    }
     if (o.k == "desk" || o.k == "key") {
       if (o.k == "desk" && !o.open) {
         gesture("drawer", o, 0.58);
@@ -350,6 +381,7 @@ export function startGame(world, assets) {
       return;
     }
     if (o.k == "exit") {
+      if (hand === gold && !study.locked) return say("Space • Кинути ключ");
       if (hand === gold) return say("Золотий ключ → Кабінет");
       if (keys) {
         gesture("unlock", o, 0.47);
@@ -384,6 +416,8 @@ export function startGame(world, assets) {
     ControlLeft: "Присідання",
     KeyE: "⊙ Дія",
     KeyF: "Двері",
+    KeyT: "Ліхтарик",
+    KeyG: "Молоток",
     Space: "Кинути ключ",
     Escape: "Пауза",
     Enter: "Підтвердити",
@@ -394,6 +428,16 @@ export function startGame(world, assets) {
   try {
     Object.assign(binds, JSON.parse(localStorage.getItem("ix.keys.1") || "{}"));
   } catch {}
+  // Keep old custom layouts intact when introducing new actions.
+  for (const action of ["KeyT", "KeyG"]) {
+    if (
+      Object.keys(binds).some((k) => k !== action && binds[k] === binds[action])
+    )
+      binds[action] = Array.from(
+        "TGHLBQRUIOPJKZXCVNMASDFWEY",
+        (c) => "Key" + c,
+      ).find((c) => !Object.values(binds).includes(c));
+  }
   function physical(code) {
     return code
       .replace(/^Key|^Digit/, "")
@@ -428,7 +472,7 @@ export function startGame(world, assets) {
     return "";
   }
   function shortcuts(s) {
-    return s.replace(/\b(W|S|A|D|E|F|Space|Shift|Ctrl|Esc|Enter)\b/g, (k) =>
+    return s.replace(/\b(W|S|A|D|E|F|T|G|Space|Shift|Ctrl|Esc|Enter)\b/g, (k) =>
       cap(
         {
           Shift: "ShiftLeft",
@@ -529,6 +573,18 @@ export function startGame(world, assets) {
     if (motion) return;
     if (k == "KeyE") act();
     if (!hidden) {
+      if (k === "KeyT") {
+        if (!gear.torch) return say("Ліхтарик ✕");
+        if (!gear.left) return say("Батарейки ✕");
+        gear.on = !gear.on;
+        sound(610, 220, 0.065);
+      }
+      if (k === "KeyG" && !flight(X, Y)) {
+        if (!gear.hammer) return say("Молоток ✕");
+        const door = doorway();
+        if (!door?.shut || door.f !== 0) return say("Молоток → Двері");
+        gesture("hammer", door, 0.72);
+      }
       if (k == "KeyF" && !flight(X, Y)) toggle();
       if (k == "Space") drop();
       if (k == "ControlLeft") low = !low;
@@ -546,6 +602,49 @@ export function startGame(world, assets) {
     if (!motion) return;
     const q = motion;
     q.t = Math.min(1, q.t + dt / q.duration);
+    if (q.kind === "collect" && !q.obj.taken && q.t >= 0.44) {
+      const o = q.obj;
+      o.taken = true;
+      if (o.type === "battery") {
+        if (gear.torch && !gear.left) gear.left = charge;
+        else gear.battery++;
+      } else gear[o.type] = true;
+      if (o.type === "torch") gear.left = charge;
+      sound(520, 890, 0.14);
+      say(
+        gearNames[o.type] +
+          " ✓" +
+          ({
+            torch: " • T",
+            hammer: " • G → Двері • ШУМ",
+            pick: " • F → Кабінет",
+          }[o.type] || ""),
+      );
+    }
+    if (
+      (q.kind === "hammer" || q.kind === "pick") &&
+      !q.used &&
+      q.t >= (q.kind === "pick" ? 0.87 : 0.5)
+    ) {
+      q.used = true;
+      const door = q.obj;
+      if (door.shut && door.f === 0) {
+        if (q.kind === "hammer") {
+          sound(210, 30, 0.4, 0.14, "square");
+          impact = { x: X, y: Y, level };
+          say("Молоток • ШУМ");
+        } else {
+          sound(390, 710, 0.09, 0.03);
+          gear.pick = false;
+          say("Кабінет ✓");
+        }
+        if (door.locked) {
+          door.locked = false;
+          away(door, X, Y);
+          door.shut = false;
+        }
+      }
+    }
     if (q.kind == "drawer") {
       q.obj.slide = progress(q.t, 0.24, 0.89);
       if (q.t >= 0.89 && !q.obj.open) {
@@ -631,6 +730,7 @@ export function startGame(world, assets) {
     if (!target) return;
     const step = waypoint(m, target, openCell, flight, direct);
     if (!step) {
+      m.behavior = "patrol";
       m.goal = null;
       return;
     }
@@ -676,6 +776,18 @@ export function startGame(world, assets) {
     m.stride = 0;
     swing(dt);
     time += dt;
+    if (gear.on && !hidden) {
+      gear.left = Math.max(0, gear.left - dt);
+      if (!gear.left) {
+        if (gear.battery) {
+          gear.battery--;
+          gear.left = charge;
+        } else {
+          gear.on = false;
+          say("Батарейки ✕");
+        }
+      }
+    }
     ttl -= dt;
     let h = (k) => +!!held[k];
     running =
@@ -710,6 +822,10 @@ export function startGame(world, assets) {
         heard = point;
     }
     if (time < 4) return;
+    if (impact) {
+      heard = impact;
+      impact = null;
+    }
     const visible = (hidden ? seen : sees()) ? point : null;
     if (!visible && !heard && m.goal && flight(m.goal.x, m.goal.y)) {
       m.goal = { x: m.goal.level ? 10.5 : 6.5, y: 6.5, level: m.goal.level };
@@ -1059,6 +1175,10 @@ export function startGame(world, assets) {
       setAngle(o, 1);
     }
     if (o.locked) {
+      if (hand !== gold && gear.pick) {
+        gesture("pick", o, 1.65);
+        return;
+      }
       if (hand !== gold) return say("Кабінет • Золотий ключ");
       o.locked = false;
       keys = 0;
@@ -1273,6 +1393,7 @@ export function startGame(world, assets) {
   function state() {
     return {
       hand,
+      gear,
       armTurn,
       running,
       held,
@@ -1425,6 +1546,29 @@ export function startGame(world, assets) {
       (locks + Number(unlocked)) +
       "/3　　" +
       (read ? "📜 ✓" : "");
+    const belt = [
+      gear.torch &&
+        "🔦 " +
+          cap("KeyT") +
+          " " +
+          (gear.on ? "●" : "○") +
+          " " +
+          Math.ceil((gear.left / charge) * 100) +
+          "%",
+      gear.battery && "🔋 ×" + gear.battery,
+      gear.hammer && "🔨 " + cap("KeyG"),
+      gear.pick && "🔓 " + cap("KeyF"),
+    ].filter(Boolean);
+    if (belt.length) {
+      g.save();
+      g.font = "bold 14px sans-serif";
+      g.textAlign = "right";
+      g.fillStyle = "#ffdfaa";
+      g.shadowColor = "black";
+      g.shadowBlur = 5;
+      g.fillText(belt.join("    "), 778, 422);
+      g.restore();
+    }
     rect(25, 417, 125, 5, "#182729");
     rect(25, 417, 125 * stamina, 5, running ? "#ff8752" : "#ade6cd");
     if (running) {
@@ -1441,17 +1585,19 @@ export function startGame(world, assets) {
         ? tip
         : target
           ? "E — " +
-            (target.k == "desk"
-              ? !target.open
-                ? "Відчинити • Шухляда"
-                : target.color
-                  ? "Взяти ключ"
-                  : target.name
-              : target.k == "stairs"
-                ? level
-                  ? "↓ 1"
-                  : "↑ 2"
-                : names[target.k])
+            (target.k === "gear"
+              ? gearNames[target.type]
+              : target.k == "desk"
+                ? !target.open
+                  ? "Відчинити • Шухляда"
+                  : target.color
+                    ? "Взяти ключ"
+                    : target.name
+                : target.k == "stairs"
+                  ? level
+                    ? "↓ 1"
+                    : "↑ 2"
+                  : names[target.k])
           : "";
     if (!hidden && mode == "play") {
       near = flight(X, Y) ? null : doorway();
@@ -1459,10 +1605,13 @@ export function startGame(world, assets) {
         msg.textContent +=
           "  F — " +
           (near.locked
-            ? "Кабінет • Золотий ключ"
+            ? hand !== gold && gear.pick
+              ? "Відмички • Кабінет"
+              : "Кабінет • Золотий ключ"
             : near.shut
               ? "Відчинити"
               : "Зачинити");
+      if (near?.shut && gear.hammer) msg.textContent += "  G — Молоток • ШУМ";
       if (low) hud.textContent += " • Присідання";
       if (motion?.kind == "escape") exitOverlay();
     }
@@ -1654,7 +1803,7 @@ export function startGame(world, assets) {
   function startScreen() {
     menu(
       "Складність",
-      "Ⅰ　Золотий ключ → Кабінет (F) → 🔴 Червоний<br>Ⅱ　🔵 Синій + 📜 Код　 •　 Передпокій ↑ 2 / ↓ 1 (W / S)<br>Ⅰ　Вихід → Їдальня · Північ　 •　 🔴 + 🔵 + Код<br>Кіт чує біг (Shift)　 •　 Шафа (E)<br><small>⚠ Скрімер зі звуком</small>",
+      "Ⅰ　Золотий ключ → Кабінет (F) → 🔴 Червоний<br>Ⅱ　🔵 Синій + 📜 Код　 •　 Передпокій ↑ 2 / ↓ 1 (W / S)<br>Ⅰ　Вихід → Їдальня · Північ　 •　 🔴 + 🔵 + Код<br>Кіт чує біг (Shift)　 •　 Шафа (E)<br><small>🔦 T — Ліхтарик　 •　 🔨 G — Молоток　 •　 F — Відмички</small><br><small>⚠ Скрімер зі звуком</small>",
       "Грати",
     );
     let btn = document.createElement("button");

@@ -73,7 +73,11 @@ export function createWorld(
     const lift = climbing ? 0.028 * Math.sin(Math.PI * floor * 15) ** 2 : 0;
     camera.position.set(s.X, H * floor + (s.low ? 0.305 : 0.56) + lift, s.Y);
     camera.rotation.set(s.pitch / 465, -s.A - Math.PI / 2, 0, "YXZ");
-    cat.root.position.set(s.m.x, s.level * H, s.m.y);
+    const elevation =
+      s.m.x >= 7 && s.m.x < 10 && s.m.y >= 6 && s.m.y < 7
+        ? (s.m.x - 7) / 3
+        : s.m.level;
+    cat.root.position.set(s.m.x, elevation * H, s.m.y);
     cat.root.rotation.y = Math.PI / 2 - s.m.a;
     cat.pose(
       s.m.phase || 0,

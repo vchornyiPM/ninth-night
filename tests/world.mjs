@@ -1,3 +1,4 @@
+import { decide, spawnHunter } from "../src/game/hunter.js";
 import { createWorld } from "../src/render/world.js";
 import { startGame } from "../src/game/runtime.js";
 import assert from "node:assert/strict";
@@ -444,3 +445,88 @@ assert(
   passes.at(-1).filter((m, i) => !pose[i].equals(m.matrixWorld)).length > 15,
 );
 console.log("Animated hand, key, attack and renderer state PASS");
+
+// Long unattended patrol while hidden without a witness.
+game.reset();
+walkTo(3.5, 7.5);
+const safe = state().items.find(
+  (o) => o.k === "box" && o.x === 4.5 && o.y === 7.5,
+);
+face(
+  Math.atan2(safe.y + 0.218 - state().Y, safe.x - 0.344 - state().X),
+  465 *
+    Math.atan2(
+      -0.084,
+      Math.hypot(safe.x - 0.344 - state().X, safe.y + 0.218 - state().Y),
+    ),
+);
+key("KeyE");
+assert.equal(state().hidden, safe);
+Object.assign(state().m, { x: 15.5, y: 1.5 });
+const visited = new Set();
+for (let i = 0; i < 5000; i++) {
+  update(0.05);
+  const { m } = state();
+  if (m.scan > 0)
+    visited.add([m.level, Math.floor(m.x), Math.floor(m.y)].join("/"));
+
+  assert.equal(state().mode, "play");
+}
+console.log("Patrol, locked study and unwitnessed hiding PASS");
+assert.equal(visited.size, 17);
+for (const down of [false, true]) {
+  nodes.start.onclick();
+  assert.equal(state().mode, "play");
+  if (down) move("KeyW", 76);
+  for (let i = 0; i < 140 && state().time < 3.41; i++) update(0.025);
+  const dir = down ? "KeyS" : "KeyW";
+  move(dir, 23);
+  const { m } = state();
+  Object.assign(m, {
+    x: down ? 10.72 : 6.25,
+    y: 6.5,
+    a: down ? Math.PI : 0,
+    level: Number(down),
+  });
+  update(0.05);
+  assert.equal(m.behavior, "chase");
+  key("ShiftLeft");
+  move(dir, 31);
+  window.onkeyup({ code: "ShiftLeft" });
+  assert.equal(state().level, Number(!down));
+  assert(m.x > 7 && m.x < 10);
+  assert.equal(state().mode, "play");
+  assert(state().time > 4);
+  for (let i = 0; i < 50 && state().mode === "play"; i++) update(0.025);
+  assert.equal(m.level, Number(!down));
+  assert.equal(state().mode, "caught");
+}
+console.log("Stair pursuit in both directions PASS");
+const hunter = spawnHunter();
+const think = (visible = null, noise = null) =>
+  decide(
+    hunter,
+    0.05,
+    visible,
+    noise,
+    true,
+    (x, y) => x > 1 && x < 16 && y > 1 && y < 12,
+  );
+const sighting = { x: 3.5, y: 2.5, level: 0 };
+assert.equal(think(sighting), sighting);
+assert.equal(think(), sighting);
+assert.equal(hunter.tracking, false);
+assert.equal(hunter.behavior, "search");
+assert.equal(hunter.checks.length, 3);
+for (let i = 0; i < 4; i++) {
+  Object.assign(hunter, hunter.goal);
+  assert.equal(think(), null);
+  assert(hunter.scan > 0);
+  for (let j = 0; j < 36; j++) think();
+}
+assert.equal(hunter.behavior, "patrol");
+const footsteps = { x: 6.5, y: 6.5, level: 1 };
+assert.equal(think(null, footsteps), footsteps);
+assert.equal(hunter.tracking, false);
+assert.equal(think(sighting, footsteps), sighting);
+console.log("Search, fallback patrol and sight over sound PASS");

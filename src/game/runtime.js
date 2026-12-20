@@ -1,3 +1,4 @@
+import { spawnHunter, decide, waypoint } from "./hunter.js";
 import lex from "./words.json" with { type: "json" };
 export function startGame(world, assets) {
   const c = document.getElementById("c"),
@@ -107,14 +108,6 @@ export function startGame(world, assets) {
     }));
     loadFloor(next);
     target = null;
-    goal = step = null;
-    time = pathTimer = 0;
-    m.x = 15.5;
-    m.y = 1.5;
-    m.a = 1.57;
-    m.stride = 0;
-    m.pushAt = undefined;
-    m.tracking = false;
     ttl = 0;
     sound(115, 210, 0.35);
   }
@@ -141,8 +134,7 @@ export function startGame(world, assets) {
   let night = 1,
     noise = 0,
     stamina = 1,
-    running = false,
-    heard = false;
+    running = false;
   let X,
     Y,
     A,
@@ -162,8 +154,6 @@ export function startGame(world, assets) {
     ac,
     last = 0,
     held = {},
-    pathTimer,
-    goal,
     scare,
     read;
   const D = Math.hypot,
@@ -177,12 +167,12 @@ export function startGame(world, assets) {
     night = 1;
     noise = 0;
     stamina = 1;
-    heard = false;
+
     unlocked = false;
     X = 6.45;
     Y = 6.5;
     A = 0;
-    m = { x: 15.5, y: 1.5, k: "cat", a: 1.57 };
+    m = spawnHunter();
     items = [
       ["exit", 8, 5],
       ["key", 1, 1],
@@ -202,8 +192,7 @@ export function startGame(world, assets) {
     keys = 0;
     hidden = null;
     seen = read = false;
-    time = ttl = pathTimer = scare = 0;
-    goal = null;
+    time = ttl = scare = 0;
     held = {};
     input = "";
   }
@@ -282,13 +271,9 @@ export function startGame(world, assets) {
         X = 6.45;
         Y = 6.5;
         A = 0;
-        m.x = 15.5;
-        m.y = 1.5;
-        m.a = 1.57;
-        m.stride = 0;
-        time = pathTimer = noise = scare = 0;
-        goal = step = null;
-        seen = heard = false;
+        m = spawnHunter();
+        time = noise = scare = 0;
+        seen = false;
         held = {};
         stamina = 1;
       } else if (mode != "pause") reset();
@@ -315,11 +300,20 @@ export function startGame(world, assets) {
       if (wall(x + ((u - x) * i) / n, y + ((v - y) * i) / n)) return false;
     return true;
   }
+  function connected() {
+    const a = flight(m.x, m.y),
+      b = flight(X, Y);
+    if (!a && !b) return m.level === level && clearLine(m.x, m.y, X, Y);
+    if (!a && (m.level === 0 ? m.x >= 7 : m.x < 10)) return false;
+    if (!b && (level === 0 ? X >= 7 : X < 10)) return false;
+    if (Math.abs(m.y - 6.5) > 0.49 || Math.abs(Y - 6.5) > 0.49) return false;
+    return (a || (m.x > 6 && m.x < 11)) && (b || (X > 6 && X < 11));
+  }
   function sees() {
     let d = dist(m);
     return (
       d < (low ? 4 : 7) &&
-      clearLine(m.x, m.y, X, Y) &&
+      connected() &&
       (d < 1.6 || (X - m.x) * C(m.a) + (Y - m.y) * S(m.a) > d * 0.35)
     );
   }
@@ -603,40 +597,73 @@ export function startGame(world, assets) {
 
     g.restore();
   }
-  function freePath(x, y, u, v) {
-    const count = Math.ceil(D(u - x, v - y) * 16);
-    for (let i = 1; i <= count; i++)
-      if (solid(x + ((u - x) * i) / count, y + ((v - y) * i) / count))
-        return false;
+  let beat = 0;
+  function doorState(o, l) {
+    return l === level ? o : levels[l].state[doors.indexOf(o)];
+  }
+  function openCell(x, y, l) {
+    if (base(x, y) || flight(x, y)) return false;
+    const door = doorAt(x, y);
+    if (door && doorState(door, l).locked) return false;
+    return !levels[l].list.some(
+      (o) =>
+        (o.k === "box" || o.k === "desk") &&
+        Math.abs(x - o.x) < o.rx &&
+        Math.abs(y - o.y) < o.ry,
+    );
+  }
+  function direct(target) {
+    const n = Math.ceil(D(target.x - m.x, target.y - m.y) * 18);
+    for (let i = 1; i <= n; i++) {
+      const x = m.x + ((target.x - m.x) * i) / n,
+        y = m.y + ((target.y - m.y) * i) / n;
+      if (!openCell(x, y, m.level)) return false;
+      const o = doorAt(x, y);
+      if (o && doorState(o, m.level).f === 1) {
+        const panel = { ...o, ...doorState(o, m.level) };
+        setAngle(panel, 1);
+        if (touches(panel, x, y, 0.06)) return false;
+      }
+    }
     return true;
   }
-  function route(x, y) {
-    let start = [m.x | 0, m.y | 0],
-      q = [[...start, null]],
-      v = new Set();
-    for (let [i, j, first] of q) {
-      let id = i + 32 * j;
-      if (v.has(id)) continue;
-      v.add(id);
-      if (i == (x | 0) && j == (y | 0)) return first || [x, y];
-      for (let [a, b] of [
-        [i + 1, j],
-        [i - 1, j],
-        [i, j + 1],
-        [i, j - 1],
-      ])
-        if (
-          !flight(a, b) &&
-          !base(a, b) &&
-          !doorAt(a, b)?.locked &&
-          (!furniture.some((o) => o.x === a + 0.5 && o.y === b + 0.5) ||
-            (a === (x | 0) && b === (y | 0)))
-        )
-          q.push([a, b, first || [a + 0.5, b + 0.5]]);
+  function hunt(dt, target) {
+    if (!target) return;
+    const step = waypoint(m, target, openCell, flight, direct);
+    if (!step) {
+      m.goal = null;
+      return;
     }
+    const dx = step.x - m.x,
+      dy = step.y - m.y,
+      d = D(dx, dy);
+    if (d < 0.001) return;
+    m.a = Math.atan2(dy, dx);
+    const pace =
+      m.tracking || m.alert > 0
+        ? speed[diff]
+        : Math.min(speed[diff], m.behavior === "search" ? 1.65 : 1.12);
+    const travel = Math.min(d, dt * pace);
+    const x = m.x + C(m.a) * travel,
+      y = m.y + S(m.a) * travel;
+    const o = doorAt(x, y);
+    if (o) {
+      const door = doorState(o, m.level);
+      if (door.locked) return;
+      if (door.shut && door.f === 0) {
+        away(door, m.x, m.y);
+        m.pushAt = time;
+        door.shut = false;
+        if (m.level === level) sound(115, 40, 0.35);
+      }
+      if (door.f < 1 || door.shut) return;
+    }
+    if (flight(m.x, m.y) && !flight(x, y)) m.level = Number(x >= 10);
+    m.stride = travel / dt;
+    m.phase = (m.phase + travel / (m.stride > 2 ? 2.45 : 1.55)) % 1;
+    m.x = x;
+    m.y = y;
   }
-  let step,
-    beat = 0;
   function update(dt) {
     animateAction(dt);
     if (mode != "play" || motion?.kind == "escape") return;
@@ -669,77 +696,37 @@ export function startGame(world, assets) {
         dy = (S(A) * u + C(A) * v) * s;
       movePlayer(dx, dy);
     }
+    let heard = null;
+    const stairs = flight(X, Y);
+    const point = { x: X, y: Y, level: stairs ? Number(X > 8.5) : level };
     if (running && noise <= 0) {
       noise = 0.36;
       sound(115, 38, 0.13, 0.09);
-      if (dist(m) < 10 && time > 4) {
-        goal = [X, Y];
-        heard = true;
-      }
+      if (
+        time >= 4 &&
+        dist(m) < 10 &&
+        (stairs || flight(m.x, m.y) || level === m.level)
+      )
+        heard = point;
     }
-    if (time < 4 || flight(X, Y)) return;
-    let chase = hidden ? seen : sees();
-    m.tracking = chase;
-    if (chase) {
-      goal = [X, Y];
-      heard = false;
-    } else if (!goal || D(m.x - goal[0], m.y - goal[1]) < 0.25) {
-      heard = false;
-      do {
-        goal = [
-          0.5 + Math.floor(Math.random() * 17),
-          0.5 + Math.floor(Math.random() * 13),
-        ];
-      } while (solid(...goal) || (study.locked && goal[0] > 11 && goal[1] > 8));
+    if (time < 4) return;
+    const visible = (hidden ? seen : sees()) ? point : null;
+    if (!visible && !heard && m.goal && flight(m.goal.x, m.goal.y)) {
+      m.goal = { x: m.goal.level ? 10.5 : 6.5, y: 6.5, level: m.goal.level };
     }
-    if ((pathTimer -= dt) <= 0) {
-      step = freePath(m.x, m.y, ...goal) ? goal : route(...goal);
-      if (!step) goal = null;
-      pathTimer = 0.12;
-    }
-    if (step) {
-      let dx = step[0] - m.x,
-        dy = step[1] - m.y,
-        d = D(dx, dy);
-      if (d > 0.01) {
-        m.a = Math.atan2(dy, dx);
-        let s = Math.min(
-          d,
-          dt *
-            (chase ? speed[diff] : Math.min(speed[diff], heard ? 1.65 : 1.12)),
-        );
-        let nx = m.x + C(m.a) * s,
-          ny = m.y + S(m.a) * s,
-          door = doorAt(nx, ny);
-        if (
-          door?.locked ||
-          (door && !door.shut && door.f === 0) ||
-          (door && door.f > 0 && door.f < 1)
-        ) {
-          goal = null;
-          pathTimer = 0;
-        } else if (door?.shut) {
-          away(door, m.x, m.y);
-          m.pushAt = time;
-          door.shut = false;
-          sound(115, 40, 0.35);
-          pathTimer = 0;
-        } else if (!solid(nx, ny)) {
-          m.stride = s / dt;
-          m.phase = ((m.phase || 0) + s / (m.stride > 2 ? 2.45 : 1.55)) % 1;
-          m.x = nx;
-          m.y = ny;
-        } else {
-          goal = null;
-          pathTimer = 0;
-        }
-      }
-    }
-    if (dist(m) < 5 && (beat -= dt) < 0) {
+    hunt(
+      dt,
+      decide(m, dt, visible, heard, doorState(study, 0).locked, openCell),
+    );
+    if (
+      (m.level === level || stairs || flight(m.x, m.y)) &&
+      dist(m) < 5 &&
+      (beat -= dt) < 0
+    ) {
       sound(82, 34, 0.24, 0.14);
       beat = 0.18 + dist(m) * 0.15;
     }
-    if (dist(m) < 0.67 && (!hidden || seen) && clearLine(m.x, m.y, X, Y)) {
+    if (dist(m) < 0.67 && (!hidden || seen) && connected()) {
       mode = "caught";
       motion = null;
       seen = !!hidden && seen;
@@ -1009,6 +996,11 @@ export function startGame(world, assets) {
   }
   function swing(dt) {
     for (let o of doors) {
+      const other = doorState(o, 1 - level);
+      other.f = Math.max(
+        0,
+        Math.min(1, other.f + (other.shut ? -1 : 1) * dt * 3),
+      );
       if (motion?.kind == "door" && motion.obj === o && motion.t < 0.31)
         continue;
       let before = o.f,
@@ -1056,7 +1048,10 @@ export function startGame(world, assets) {
     if (!o.shut) {
       for (let f = 0; f <= 1; f += 0.04) {
         setAngle(o, f);
-        if (touches(o, X, Y, 0.155) || touches(o, m.x, m.y, 0.1)) {
+        if (
+          touches(o, X, Y, 0.155) ||
+          (m.level === level && touches(o, m.x, m.y, 0.1))
+        ) {
           setAngle(o, 1);
           return say("Відійди від дверей");
         }

@@ -10,3 +10,4 @@ android/keystore.pass
 android/.version-code*
 *.age
 *.agekey
+/presence/.wrangler/

@@ -5,7 +5,12 @@ import cry from "../game/cry.pcm?url&inline";
 try {
   const canvas = document.querySelector<HTMLCanvasElement>("#world")!;
   const world = createWorld(canvas);
-  startGame(world, { face, cry });
+  const local = import.meta.env.DEV;
+  const onlineUrl = local
+    ? "/live"
+    : import.meta.env.VITE_PRESENCE_URL ||
+      "https://ninth-night-presence.vchornyy12.workers.dev/live";
+  startGame(world, { face, cry, onlineUrl });
 } catch (e) {
   console.error(e);
   document.getElementById("fallback")!.hidden = false;

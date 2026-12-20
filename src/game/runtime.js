@@ -1,3 +1,4 @@
+import { presence } from "./online.js";
 import { attachTouch } from "./touch.js";
 import { archive, slots } from "./saves.js";
 import { routes, routeAt, createRoute, press, status } from "./routes.js";
@@ -31,6 +32,13 @@ export function startGame(world, assets) {
   function L(s) {
     return String(s).replace(matcher, (k) => lex[lang][dict.get(k)]);
   }
+  let onlineCount = null;
+  const onlineLabel = () => L("Онлайн") + " · " + (onlineCount ?? "—");
+  const syncOnline = presence(assets.onlineUrl, (count) => {
+    onlineCount = count;
+    const label = document.getElementById("onlineHome");
+    if (label) label.textContent = onlineLabel();
+  });
   function languages() {
     panel(
       "Мова",
@@ -1791,7 +1799,7 @@ export function startGame(world, assets) {
         "  Ⅱ";
       msg.textContent = "W / S";
     }
-    hud.textContent = L(hud.textContent);
+    hud.textContent = L(hud.textContent) + "  •  " + onlineLabel();
     msg.textContent = L(
       pref.touch ? mobileHints(msg.textContent) : shortcuts(msg.textContent),
     );
@@ -1816,6 +1824,7 @@ export function startGame(world, assets) {
     }
   }
   function frame(t) {
+    syncOnline(mode, document.hidden);
     let dt = Math.min(0.05, (t - last) / 1000);
     last = t;
     if (mode == "play") {
@@ -1960,6 +1969,7 @@ export function startGame(world, assets) {
     if (saveError && mode === "play") say("Сховище недоступне", 3);
   }
   function onLeave() {
+    syncOnline(mode, true);
     held = {};
     touch?.reset();
     audio?.volume(0);
@@ -2143,7 +2153,7 @@ export function startGame(world, assets) {
           (auto.run.night + Number(auto.run.screen === "retry")) +
           "</button>"
         : "") +
-        '<button id="go">Грати</button><button id="saves">Збереження</button><button id="opts">Налаштування 🌐</button><button id="help">Керування</button><small>Скрімер зі звуком</small>',
+        '<button id="go">Грати</button><button id="saves">Збереження</button><button id="opts">Налаштування 🌐</button><button id="help">Керування</button><small>Скрімер зі звуком · <span id="onlineHome">Онлайн · ' + (onlineCount ?? "—") + '</span></small>',
     );
     if (auto.run) by("continue").onclick = () => restore("auto");
     by("saves").onclick = () => manager(auto.error);

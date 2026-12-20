@@ -718,3 +718,149 @@ for (const id of ["garage", "cellar", "attic"]) {
   assert.equal(state().mode, "win");
   console.log("Alternate escape PASS", id);
 }
+
+// Simulate closing the document and starting another game instance with only
+// the same browser storage. Exercise actual menu and confirmation handlers.
+const disk = new Map();
+localStorage.getItem = (k) => disk.get(k) ?? null;
+localStorage.setItem = (k, v) => disk.set(k, v);
+localStorage.removeItem = (k) => disk.delete(k);
+const events = {};
+window.addEventListener = (name, fn) => (events[name] = fn);
+document.getElementById = (id) =>
+  id === "back" && !nodes.cover.innerHTML.includes('id="back"')
+    ? null
+    : (nodes[id] ?? (nodes[id] = {}));
+const buttons = {};
+nodes.cover.appendChild = (b) => {
+  buttons[b.textContent] = b;
+};
+const actions = {};
+nodes.cover.querySelectorAll = (selector) => {
+  if (selector !== "[data-slot]") return [];
+  return Array.from(
+    nodes.cover.innerHTML.matchAll(/data-slot="(.*?)" data-action="(.*?)"/g),
+    ([, slot, action]) =>
+      (actions[action + slot] = { dataset: { action, slot } }),
+  );
+};
+const reboot = () =>
+  startGame(world, { face: "", cry: "data:audio/pcm;base64,AAAA" });
+const first = reboot();
+nodes.go.onclick();
+nodes.start.onclick();
+const original = first.state();
+original.gear.torch = true;
+original.gear.left = 47;
+original.doors[0].f = 1;
+original.doors[0].shut = false;
+original.levels[1].list.find((o) => o.id === "attic").count = 2;
+first.keyboard({ code: "KeyW" });
+for (let i = 0; i < 36; i++) first.update(0.025);
+window.onkeyup({ code: "KeyW" });
+events.pagehide();
+const saveKey = "nine.run.v1.auto";
+assert(disk.has(saveKey));
+const second = reboot();
+assert(nodes.cover.innerHTML.includes('id="continue"'));
+nodes.continue.onclick();
+const reopened = second.state();
+assert.equal(reopened.mode, "play");
+assert.equal(reopened.X, first.state().X);
+assert.equal(second.inspect().code, first.inspect().code);
+assert.equal(reopened.gear.left, 47);
+assert.equal(reopened.doors[0].f, 1);
+const puzzle = reopened.levels[1].list.find((o) => o.id === "attic");
+assert.equal(puzzle.count, 2);
+assert.equal(puzzle.buttons[0].route, puzzle);
+second.view();
+second.keyboard({ code: "Escape" });
+buttons["Збереження"].onclick();
+actions.write1.onclick();
+const manual = "nine.run.v1.1";
+assert(disk.has(manual));
+const saved = disk.get(manual);
+second.state().gear.left = 28;
+actions.write1.onclick();
+assert.equal(saved, disk.get(manual));
+nodes.yes.onclick();
+assert.equal(JSON.parse(disk.get(manual)).run.gear.left, 28);
+second.state().gear.left = 10;
+actions.load1.onclick();
+nodes.yes.onclick();
+assert.equal(second.state().gear.left, 28);
+second.keyboard({ code: "Escape" });
+buttons["Збереження"].onclick();
+actions.delete1.onclick();
+assert(disk.has(manual));
+nodes.yes.onclick();
+assert(!disk.has(manual));
+assert(disk.has(saveKey));
+disk.set(saveKey, "{bad");
+reboot();
+assert(!nodes.cover.innerHTML.includes('id="continue"'));
+nodes.saves.onclick();
+assert(nodes.cover.innerHTML.includes("Пошкоджено"));
+console.log(
+  "Page close, fresh boot, stairs, gear, door, puzzle links, save, overwrite, load, delete and invalid data PASS",
+);
+disk.clear();
+const third = reboot();
+nodes.go.onclick();
+nodes.start.onclick();
+const live = third.state();
+const lockerIndex = live.items.findIndex((o) => o.k === "box");
+const openedDesk = live.items.findIndex((o) => o.k === "desk" && o.color);
+const savedCode = third.inspect().code;
+const color = live.items[openedDesk].color;
+// Simulate an in-flight pickup and a locker entry with real object identities.
+import { encode, decode } from "../src/game/saves.js";
+const baseSave = decode(disk.get(saveKey), live.doors).run;
+baseSave.hidden = baseSave.levels[0].list[lockerIndex];
+baseSave.entry = { t: 1.23, a: 0, p: 0, out: 0 };
+disk.set(saveKey, encode(baseSave, live.doors));
+const fourth = reboot();
+nodes.continue.onclick();
+assert.equal(fourth.state().hidden, fourth.state().items[lockerIndex]);
+fourth.view();
+fourth.keyboard({ code: "KeyE" });
+for (let i = 0; i < 20; i++) fourth.update(0.05);
+assert.equal(fourth.state().hidden, null);
+baseSave.hidden = null;
+baseSave.entry = null;
+baseSave.motion = {
+  kind: "grab",
+  obj: baseSave.levels[0].list[openedDesk],
+  t: 0.25,
+  duration: 0.52,
+};
+disk.set(saveKey, encode(baseSave, live.doors));
+const fifth = reboot();
+nodes.continue.onclick();
+for (let i = 0; i < 12; i++) fifth.update(0.05);
+assert.equal(fifth.state().hand, color);
+assert.equal(fifth.state().items[openedDesk].color, null);
+assert.equal(fifth.inspect().code, savedCode);
+events.pagehide();
+const sixth = reboot();
+nodes.continue.onclick();
+assert.equal(sixth.inspect().keys, 1);
+assert.equal(sixth.state().hand, color);
+assert.equal(sixth.state().items[openedDesk].color, null);
+console.log(
+  "Restored locker, exit and interrupted pickup without duplicate keys PASS",
+);
+const priorTime = JSON.parse(disk.get(saveKey)).run.time;
+for (let n = 0; n < 66; n++) tick(100000 + n * 60);
+assert(JSON.parse(disk.get(saveKey)).run.time >= priorTime + 2.99);
+const originalWrite = localStorage.setItem;
+localStorage.setItem = () => {
+  throw new Error("quota");
+};
+sixth.keyboard({ code: "Escape" });
+buttons["Збереження"].onclick();
+actions.write2.onclick();
+assert(nodes.cover.innerHTML.includes("Сховище недоступне"));
+assert(!disk.has("nine.run.v1.2"));
+localStorage.setItem = originalWrite;
+console.log("Periodic autosave and storage failure feedback PASS");

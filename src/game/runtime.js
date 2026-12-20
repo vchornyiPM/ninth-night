@@ -1,3 +1,4 @@
+import { archive, slots } from "./saves.js";
 import { routes, routeAt, createRoute, press, status } from "./routes.js";
 import { ambience } from "./atmosphere.js";
 import { spawnHunter, decide, waypoint } from "./hunter.js";
@@ -305,9 +306,10 @@ export function startGame(world, assets) {
     if (sel) sel.selectedIndex = diff;
     cover.querySelector("button").onclick = () => {
       if (sel) diff = sel.selectedIndex;
-      pitch = 0;
-      low = false;
       if (mode == "retry") {
+        pitch = 0;
+        low = false;
+        entry = hidden = motion = null;
         if (level) switchFloor(0);
         gear.on = false;
         impact = null;
@@ -321,21 +323,31 @@ export function startGame(world, assets) {
         held = {};
         stamina = 1;
       } else if (mode != "pause") reset();
-      mode = "play";
-      cover.style.display = "none";
-      armTurn = turnKick = 0;
-      lockView();
-      ac ??= new AudioContext();
-      ac.resume();
-      audio ??= ambience(ac);
-      if (!time) audio.reset();
-      audio.volume(pref.volume);
-      say("Ніч " + night + " • Shift • Кіт чує біг", 3);
+      resume();
     };
     let extra = document.createElement("button");
     extra.textContent = L("Налаштування");
     extra.onclick = () => settings(false);
-    if (mode == "pause") cover.appendChild(extra);
+    if (mode == "pause") {
+      cover.appendChild(extra);
+      for (const [name, fn] of [
+        ["Збереження", () => manager()],
+        ["Головне меню", () => home()],
+      ]) {
+        const button = document.createElement("button");
+        button.textContent = L(name);
+        button.onclick = fn;
+        cover.appendChild(button);
+      }
+    }
+    if (["win", "lost"].includes(mode)) {
+      saves.remove("auto");
+      const button = document.createElement("button");
+      button.textContent = L("Головне меню");
+      button.onclick = home;
+      cover.appendChild(button);
+    }
+    if (mode === "retry") checkpoint();
   }
   function say(s, t = 2) {
     tip = s;
@@ -609,6 +621,7 @@ export function startGame(world, assets) {
     held[k] = true;
     if (k == "Escape") {
       mode = "pause";
+      checkpoint();
       menu("Пауза", "", "Продовжити");
       return;
     }
@@ -1681,6 +1694,8 @@ export function startGame(world, assets) {
       if (low) hud.textContent += " • Присідання";
       if (motion?.kind == "escape") exitOverlay();
     }
+    if (saveError && mode === "play")
+      hud.textContent += "  ⚠ Сховище недоступне";
     if (mode == "pad" || mode == "note") {
       rect(0, 0, 800, 450, "#04080cdd");
       g.textAlign = "center";
@@ -1725,7 +1740,10 @@ export function startGame(world, assets) {
   function frame(t) {
     let dt = Math.min(0.05, (t - last) / 1000);
     last = t;
-    if (mode == "play") update(dt);
+    if (mode == "play") {
+      update(dt);
+      if (mode === "caught" || time >= nextSave) checkpoint();
+    }
     if (mode == "caught" && (scare += dt) > (seen ? 3.5 : 1)) {
       if (night < 5) {
         mode = "retry";
@@ -1779,14 +1797,224 @@ export function startGame(world, assets) {
         "</section>",
     );
   }
+  const saves = archive(doors);
+  let nextSave = 0,
+    saveError = false;
+  function snapshot() {
+    return {
+      level,
+      levels,
+      X,
+      Y,
+      A,
+      pitch,
+      low,
+      m,
+      gear,
+      impact,
+      hidden,
+      seen,
+      entry,
+      motion,
+      night,
+      diff,
+      time,
+      noise,
+      stamina,
+      beat,
+      code,
+      read,
+      locks,
+      keys,
+      hand,
+      opened,
+      unlocked,
+      input,
+      screen: mode === "pause" ? "play" : mode === "caught" ? "retry" : mode,
+    };
+  }
+  function checkpoint() {
+    if (!["play", "pad", "note", "pause", "caught", "retry"].includes(mode))
+      return;
+    nextSave = time + 3;
+    if ((mode === "caught" || mode === "retry") && night >= 5)
+      saveError = !saves.remove("auto");
+    else saveError = !saves.write("auto", snapshot());
+    if (saveError && mode === "play") say("Сховище недоступне", 3);
+  }
+  function onLeave() {
+    if (["play", "pad", "note", "caught"].includes(mode)) checkpoint();
+  }
+  window.addEventListener?.("pagehide", onLeave);
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) onLeave();
+  });
+  function resume(screen = "play") {
+    mode = screen;
+    cover.style.display = "none";
+    cover.innerHTML = "";
+    held = {};
+    armTurn = turnKick = 0;
+    lockView();
+    ac ??= new AudioContext();
+    ac.resume();
+    audio ??= ambience(ac);
+    if (!time) audio.reset();
+    audio.volume(pref.volume);
+    checkpoint();
+    say(
+      saveError
+        ? "Сховище недоступне"
+        : "Ніч " + night + " • Shift • Кіт чує біг",
+      3,
+    );
+  }
+  function restore(slot) {
+    const { run: r, error } = saves.read(slot);
+    if (!r) return manager(error || "Порожньо");
+    ({
+      levels,
+      X,
+      Y,
+      A,
+      pitch,
+      low,
+      m,
+      gear,
+      impact,
+      hidden,
+      seen,
+      entry,
+      motion,
+      night,
+      diff,
+      time,
+      noise,
+      stamina,
+      beat,
+      code,
+      read,
+      locks,
+      keys,
+      hand,
+      opened,
+      unlocked,
+      input,
+    } = r);
+    loadFloor(r.level);
+    running = false;
+    target = near = null;
+    scare = cue = 0;
+    audio?.reset();
+    if (r.screen === "retry") {
+      mode = "retry";
+      checkpoint();
+      menu("Ніч " + (night + 1), "", "Продовжити");
+    } else resume(r.screen);
+  }
+  function confirmChange(text, yes, no) {
+    panel(
+      text,
+      '<button id="yes">Підтвердити</button><button id="back">Назад</button>',
+    );
+    by("yes").onclick = yes;
+    by("back").onclick = no;
+  }
+  function manager(message = "") {
+    const rows = slots.map((slot) => {
+      const { run, date, error, broken } = saves.read(slot);
+      const title = slot === "auto" ? "Автозбереження" : "№ " + slot;
+      const summary = run
+        ? "Ніч " +
+          (run.night + Number(run.screen === "retry")) +
+          " / 5 · " +
+          ["Легка", "Середня", "Важка"][run.diff] +
+          " · " +
+          new Date(date).toLocaleString(lex[lang][0])
+        : error || "Порожньо";
+      const button = (action, label) =>
+        '<button data-slot="' +
+        slot +
+        '" data-action="' +
+        action +
+        '">' +
+        label +
+        "</button>";
+      return (
+        '<div class="slot"><strong>' +
+        title +
+        "</strong><small>" +
+        summary +
+        "</small><nav>" +
+        (run ? button("load", "Завантажити") : "") +
+        (mode === "pause" && slot !== "auto"
+          ? button("write", "Зберегти")
+          : "") +
+        (run || broken ? button("delete", "Видалити") : "") +
+        "</nav></div>"
+      );
+    });
+    panel(
+      "Збереження",
+      '<small role="status">' +
+        message +
+        "</small>" +
+        rows.join("") +
+        '<button id="back">Назад</button>',
+    );
+    by("back").onclick = back;
+    for (const button of cover.querySelectorAll("[data-slot]")) {
+      const { slot, action } = button.dataset;
+      button.onclick = () => {
+        const prev = saves.read(slot);
+        const cancel = () => manager();
+        if (action === "delete")
+          return confirmChange(
+            "Видалити?",
+            () =>
+              manager(saves.remove(slot) ? "Видалено" : "Сховище недоступне"),
+            cancel,
+          );
+        if (action === "load") {
+          if (slot === "auto" && mode === "menu") return restore(slot);
+          return confirmChange(
+            "Завантажити? · Автозбереження ↻",
+            () => restore(slot),
+            cancel,
+          );
+        }
+        const write = () =>
+          manager(
+            saves.write(slot, snapshot())
+              ? "Збережено ✓"
+              : "Сховище недоступне",
+          );
+        if (prev.run || prev.broken)
+          confirmChange("Перезаписати?", write, cancel);
+        else write();
+      };
+    }
+  }
+
   function home() {
+    const auto = saves.read("auto");
     mode = "menu";
     hud.textContent = msg.textContent = "";
     panel(
       "Дев’ята ніч",
-      '<button id="go">Грати</button><button id="opts">Налаштування 🌐</button><button id="help">Керування</button><small>Скрімер зі звуком</small>',
+      (auto.run
+        ? '<button id="continue">Продовжити · Ніч ' +
+          (auto.run.night + Number(auto.run.screen === "retry")) +
+          "</button>"
+        : "") +
+        '<button id="go">Грати</button><button id="saves">Збереження</button><button id="opts">Налаштування 🌐</button><button id="help">Керування</button><small>Скрімер зі звуком</small>',
     );
-    by("go").onclick = startScreen;
+    if (auto.run) by("continue").onclick = () => restore("auto");
+    by("saves").onclick = () => manager(auto.error);
+    by("go").onclick = () =>
+      auto.run || auto.broken
+        ? confirmChange("Автозбереження · Перезаписати?", startScreen, home)
+        : startScreen();
     by("opts").onclick = () => settings(false);
     by("help").onclick = helpScreen;
   }

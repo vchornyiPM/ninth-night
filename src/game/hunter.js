@@ -4,16 +4,21 @@ const room = (x, y, level) => ({ x, y, level });
 const circuit = [
   [13.5, 2.5],
   [13.5, 6.5],
+  [19.5, 7.5, 0],
   [8.5, 5.5],
   [8.5, 9.5],
+  [9.5, 15.5, 1],
   [13.5, 10.5],
   [3.5, 10.5],
+  [3.5, 15.5, 0],
   [3.5, 6.5],
   [3.5, 2.5],
   [8.5, 2.5],
 ];
 const stops = [0, 1].flatMap((level) =>
-  circuit.map(([x, y]) => room(x, y, level)),
+  circuit
+    .filter(([, , only]) => only === undefined || only === level)
+    .map(([x, y]) => room(x, y, level)),
 );
 export function spawnHunter() {
   return {

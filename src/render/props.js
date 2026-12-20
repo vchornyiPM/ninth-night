@@ -1,3 +1,5 @@
+import { buildRoute } from "./routes.js";
+import { elevation } from "../game/routes.js";
 import { toolModel } from "./tools.js";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { oval, fiber } from "./model.js";
@@ -294,6 +296,7 @@ export function props(scene, s, k) {
     roots.push(root);
     for (const o of s.levels[l].list) {
       const p = group(root, o.x, 0, o.y, Math.atan2(o.fx || 0, o.fy || 0));
+      if (o.k === "route") buildRoute(root, o, k, events);
       if (o.k === "gear") {
         const model = toolModel(p, o.type, k, o);
         model.position.y = o.height;
@@ -393,7 +396,7 @@ export function props(scene, s, k) {
       for (const o of st.items)
         if (o.k === "key" && !keys.has(o)) {
           let p = key(o, roots[st.level]);
-          p.position.set(o.x, 0.024, o.y);
+          p.position.set(o.x, 0.024 + elevation(o.x, o.y, st.level), o.y);
           p.rotation.y = 0.25;
         }
     },

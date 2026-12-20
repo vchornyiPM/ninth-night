@@ -1,3 +1,4 @@
+import { routeAt } from "../game/routes.js";
 import * as T from "three";
 import { stairs } from "../game/stairs.ts";
 export const H = 1.16;
@@ -33,6 +34,7 @@ export function house(scene, grid, k) {
     const p = group(shell, 0, l * H, 0);
     grid.forEach((row, z) =>
       [...row].forEach((v, x) => {
+        if (routeAt(x + 0.5, z + 0.5, l)) return;
         if (v == "#") {
           const tile = group(p, x + 0.5, 0, z + 0.5);
           box(tile, plaster[(x + z + l) % 4], 0, H / 2, 0, 1, H, 1);

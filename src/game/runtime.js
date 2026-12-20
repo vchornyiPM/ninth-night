@@ -1,3 +1,4 @@
+import { routes, routeAt, createRoute, press, status } from "./routes.js";
 import { ambience } from "./atmosphere.js";
 import { spawnHunter, decide, waypoint } from "./hunter.js";
 import lex from "./words.json" with { type: "json" };
@@ -103,6 +104,16 @@ export function startGame(world, assets) {
       [1, "pick", 3.5, 11.5, 0.283],
     ])
       levels[l].list.push({ k: "gear", type, x, y, height });
+    for (const spec of routes) {
+      const route = createRoute(spec, Number(code));
+      route.buttons = route.labels.map((label, i) => ({
+        k: "switch",
+        label,
+        i,
+        route,
+      }));
+      levels[spec.level].list.push(route, ...route.buttons);
+    }
     loadFloor(0);
   }
   function loadFloor(i) {
@@ -213,8 +224,8 @@ export function startGame(world, assets) {
       ["box", 15, 5],
     ].map(([k, x, y]) => ({ k, x: x + 0.5, y: y + 0.5 }));
     furnish();
-    floors();
     code = String(1000 + Math.floor(Math.random() * 9000));
+    floors();
     locks = 0;
     keys = 0;
     hidden = null;
@@ -364,6 +375,28 @@ export function startGame(world, assets) {
     let o = pick();
     if (!o) return;
     sound(450, 130, 0.2);
+    if (o.k === "switch" || o.k === "route") {
+      const route = o.route || o;
+      if (o.k === "switch") {
+        press(route, o.i);
+        sound(route.solved ? 780 : 215, route.solved ? 1100 : 85, 0.22);
+        return say(status(route), 0.65);
+      }
+      if (!route.solved) return say(status(route));
+      if (route.id === "garage" && !gear.hammer)
+        return say("Потрібно 🔨 • Майстерня");
+      if (route.id === "cellar" && !gear.torch)
+        return say("Потрібно 🔦 • Передпокій");
+      if (
+        route.id === "attic" &&
+        hand !== "#36baff" &&
+        !opened.includes("#36baff")
+      )
+        return say("Потрібно 🔵 • Ⅱ");
+      gesture("escape", route, 1.35);
+      sound(180, 42, 0.75);
+      return;
+    }
     if (o.k === "gear") {
       if (!o.taken) gesture("collect", o, 0.5);
       return;
@@ -682,7 +715,7 @@ export function startGame(world, assets) {
       motion = null;
       if (q.kind == "escape") {
         mode = "win";
-        menu("Втеча вдалася", "✓", "Ще раз");
+        menu("Втеча вдалася", "✓ " + (q.obj.name || "Вихід"), "Ще раз");
         sound(250, 900, 1);
       }
     }
@@ -710,7 +743,7 @@ export function startGame(world, assets) {
     return l === level ? o : levels[l].state[doors.indexOf(o)];
   }
   function openCell(x, y, l) {
-    if (base(x, y) || flight(x, y)) return false;
+    if (base(x, y, l) || flight(x, y)) return false;
     const door = doorAt(x, y);
     if (door && doorState(door, l).locked) return false;
     return !levels[l].list.some(
@@ -911,7 +944,8 @@ export function startGame(world, assets) {
     near,
     opened = [],
     speed = [1, 3.55, 4.55],
-    base = (x, y) => M[Math.floor(y)]?.[Math.floor(x)] != ".";
+    base = (x, y, l = level) =>
+      M[Math.floor(y)]?.[Math.floor(x)] !== "." && !routeAt(x, y, l);
   let lockers = [];
   function lockerSkin(face) {
     let cv = document.createElement("canvas");
@@ -1556,7 +1590,8 @@ export function startGame(world, assets) {
     if (hidden && entry && mode !== "caught") lockerOverlay();
     hud.textContent =
       (level ? "Ⅱ　" : "Ⅰ　") +
-      rooms[Math.floor(Y / 4) * 3 + (X < 5 ? 0 : X < 11 ? 1 : 2)] +
+      (routeAt(X, Y, level)?.name ||
+        rooms[Math.floor(Y / 4) * 3 + (X < 5 ? 0 : X < 11 ? 1 : 2)]) +
       "　 •　 Ніч " +
       night +
       "/5　　Ключі " +
@@ -1604,21 +1639,33 @@ export function startGame(world, assets) {
         ? tip
         : target
           ? "E — " +
-            (target.k === "gear"
-              ? gearNames[target.type]
-              : target.k == "desk"
-                ? !target.open
-                  ? "Відчинити • Шухляда"
-                  : target.color
-                    ? "Взяти ключ"
-                    : target.name
-                : target.k == "stairs"
-                  ? level
-                    ? "↓ 1"
-                    : "↑ 2"
-                  : names[target.k])
+            (target.k === "switch"
+              ? target.label + "  •  " + status(target.route)
+              : target.k === "route"
+                ? target.name + " → " + "Вихід"
+                : target.k === "gear"
+                  ? gearNames[target.type]
+                  : target.k == "desk"
+                    ? !target.open
+                      ? "Відчинити • Шухляда"
+                      : target.color
+                        ? "Взяти ключ"
+                        : target.name
+                    : target.k == "stairs"
+                      ? level
+                        ? "↓ 1"
+                        : "↑ 2"
+                      : names[target.k])
           : "";
     if (!hidden && mode == "play") {
+      const area = routeAt(X, Y, level);
+      if (area && !target && ttl <= 0) {
+        const route = items.find((o) => o.k === "route" && o.id === area.id);
+        msg.textContent =
+          status(route) +
+          "   •   " +
+          { garage: "🔨", cellar: "🔦", attic: "🔵" }[area.id];
+      }
       near = flight(X, Y) ? null : doorway();
       if (near)
         msg.textContent +=
@@ -1832,7 +1879,7 @@ export function startGame(world, assets) {
   function startScreen() {
     menu(
       "Складність",
-      "Ⅰ　Золотий ключ → Кабінет (F) → 🔴 Червоний<br>Ⅱ　🔵 Синій + 📜 Код　 •　 Передпокій ↑ 2 / ↓ 1 (W / S)<br>Ⅰ　Вихід → Їдальня · Північ　 •　 🔴 + 🔵 + Код<br>Кіт чує біг (Shift)　 •　 Шафа (E)<br><small>🔦 T — Ліхтарик　 •　 🔨 G — Молоток　 •　 F — Відмички</small><br><small>⚠ Скрімер зі звуком</small>",
+      "Ⅰ　Золотий ключ → Кабінет (F) → 🔴 Червоний<br>Ⅱ　🔵 Синій + 📜 Код　 •　 Передпокій ↑ 2 / ↓ 1 (W / S)<br>Ⅰ　Вихід → Їдальня · Північ　 •　 🔴 + 🔵 + Код<br>Ⅰ Майстерня → Гараж 🔨　 •　 Ⅰ Спальня → Підвал 🔦<br>Ⅱ Вітальня → Горище 🔵<br>Кіт чує біг (Shift)　 •　 Шафа (E)<br><small>🔦 T — Ліхтарик　 •　 🔨 G — Молоток　 •　 F — Відмички</small><br><small>⚠ Скрімер зі звуком</small>",
       "Грати",
     );
     let btn = document.createElement("button");

@@ -1,3 +1,4 @@
+import { elevation } from "./routes.js";
 // The visual and sound cues share the simulation clock, including pauses.
 const strikes = [
   [4.8, 1.35],
@@ -32,10 +33,14 @@ export function stepSound(m, x, y, angle, level, hidden) {
     dz = m.y - y,
     d = Math.hypot(dx, dz);
   const height = (x, y, l) =>
-    x >= 7 && x < 10 && y >= 6 && y < 7 ? (x - 7) / 3 : l;
+    x >= 7 && x < 10 && y >= 6 && y < 7
+      ? (x - 7) / 3
+      : l + elevation(x, y, l) / 1.16;
   const gap = Math.abs(height(x, y, level) - height(m.x, m.y, m.level));
   const gain =
-    Math.max(0, 1 - d / 9) ** 2 * (1 - 0.82 * gap) * (hidden ? 0.53 : 1);
+    Math.max(0, 1 - d / 9) ** 2 *
+    Math.max(0.06, 1 - 0.82 * gap) *
+    (hidden ? 0.53 : 1);
   return {
     gain,
     pan: (dz * Math.cos(angle) - dx * Math.sin(angle)) / Math.max(0.5, d),

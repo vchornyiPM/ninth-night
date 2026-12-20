@@ -473,7 +473,8 @@ for (let i = 0; i < 5000; i++) {
   assert.equal(state().mode, "play");
 }
 console.log("Patrol, locked study and unwitnessed hiding PASS");
-assert.equal(visited.size, 17);
+assert.equal(visited.size, 20);
+for (const point of ["0/19/7", "0/3/15", "1/9/15"]) assert(visited.has(point));
 for (const down of [false, true]) {
   nodes.start.onclick();
   assert.equal(state().mode, "play");
@@ -661,3 +662,59 @@ assert.equal(lightning.intensity, 0);
 console.log(
   "Rain, thunder timing, window light, flicker, reduced flashes, floorboards, stereo steps and mute PASS",
 );
+
+// Each alternate exit is reached on foot, with normal pickup and center ray.
+for (const id of ["garage", "cellar", "attic"]) {
+  nodes.start.onclick();
+  if (id === "garage") collect("hammer", 14.5, 6.5);
+  if (id === "cellar") collect("torch", 6.5, 6.5);
+  if (id === "attic") {
+    changeFloor();
+    take("#36baff");
+  }
+  const r = state().items.find((o) => o.id === id);
+  walkTo(r.x - (r.east ? 0.5 : 0), r.y - (r.east ? 0 : 0.5));
+  face(r.east ? 0 : Math.PI / 2);
+  key("KeyW");
+  wait(87);
+  window.onkeyup({ code: "KeyW" });
+  view();
+  assert(
+    Math.abs(world.camera.position.y - (0.56 + r.rise + r.level * 1.16)) < 0.01,
+  );
+  function use(u, d, h, expected) {
+    const dx = r.x + (r.east ? d : u) - state().X,
+      dz = r.y + (r.east ? -u : d) - state().Y;
+    face(Math.atan2(dz, dx), 465 * Math.atan2(h - 0.56, Math.hypot(dx, dz)));
+    assert(
+      world.pick(state()) === expected,
+      "Target " + id + " " + u + " from " + state().X + "," + state().Y,
+    );
+    key("KeyE");
+  }
+  const gate = () => use(-0.55, 4.87, 0.425, r);
+  gate();
+  assert(!state().motion);
+  const order = id === "garage" ? [0, 1] : id === "cellar" ? [0, 2] : r.order;
+  for (const i of order) use(0.79 - (i - 1) * 0.36, 4.81, 0.434, r.buttons[i]);
+  assert(r.solved);
+  if (id === "attic") {
+    key("Space");
+    gate();
+    assert(!state().motion);
+    const dropped = state().items.find((item) => item.k === "key");
+    aim(dropped, 0, 0.024);
+    assert.equal(state().hand, "#36baff");
+  } else {
+    const tool = id === "garage" ? "hammer" : "torch";
+    state().gear[tool] = false;
+    gate();
+    assert(!state().motion);
+    state().gear[tool] = true;
+  }
+  gate();
+  assert.equal(state().motion?.kind, "escape");
+  wait(58);
+  assert.equal(state().mode, "win");
+  console.log("Alternate escape PASS", id);
+}

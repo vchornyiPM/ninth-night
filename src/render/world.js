@@ -1,3 +1,4 @@
+import { routeAt, elevation as routeHeight } from "../game/routes.js";
 import { storm } from "./storm.js";
 import { handModel } from "./hand.js";
 import * as T from "three";
@@ -82,7 +83,14 @@ export function createWorld(
       lastSize = size;
     }
     const lift = climbing ? 0.028 * Math.sin(Math.PI * floor * 15) ** 2 : 0;
-    camera.position.set(s.X, H * floor + (s.low ? 0.305 : 0.56) + lift, s.Y);
+    camera.position.set(
+      s.X,
+      H * floor +
+        routeHeight(s.X, s.Y, s.level) +
+        (s.low ? 0.305 : 0.56) +
+        lift,
+      s.Y,
+    );
     lightning.intensity = flash * 4.6;
     if (flash > 0.001) {
       lightning.position.copy(
@@ -99,7 +107,11 @@ export function createWorld(
       s.m.x >= 7 && s.m.x < 10 && s.m.y >= 6 && s.m.y < 7
         ? (s.m.x - 7) / 3
         : s.m.level;
-    cat.root.position.set(s.m.x, elevation * H, s.m.y);
+    cat.root.position.set(
+      s.m.x,
+      elevation * H + routeHeight(s.m.x, s.m.y, s.m.level),
+      s.m.y,
+    );
     cat.root.rotation.y = Math.PI / 2 - s.m.a;
     cat.pose(
       s.m.phase || 0,
@@ -115,6 +127,13 @@ export function createWorld(
         b.distanceToSquared(camera.position),
     );
     bulbs.forEach((b, i) => b.position.copy(centers[i]));
+    const room = routeAt(s.X, s.Y, s.level);
+    if (room)
+      bulbs[0].position.set(
+        room.x + (room.east ? 3.5 : 0),
+        s.level * H + room.rise + 0.96,
+        room.y + (room.east ? 0 : 3.5),
+      );
     scene.updateMatrixWorld(true);
   }
   let closeUp;

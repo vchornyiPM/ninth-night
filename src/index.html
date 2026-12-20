@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="uk">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><title>Дев’ята ніч · Тестова збірка</title>
+  <style>
+    body {
+      margin: 0;
+      background: #081113;
+      color: #edf2ec;
+      font: 16px/1.5 system-ui;
+    }
+    main {
+      max-width: 900px;
+      margin: 6vh auto;
+      padding: 24px;
+    }
+    h1 {
+      font: clamp(36px, 6vw, 68px) Georgia;
+      margin: 12px 0;
+    }
+    small,
+    a {
+      color: #edbd87;
+    }
+    small {
+      letter-spacing: 3px;
+    }
+    canvas {
+      width: 100%;
+      height: 46vh;
+      display: block;
+      margin: 20px 0;
+    }
+    a {
+      display: inline-block;
+      margin: 12px 22px 0 0;
+    }
+  </style>
+  <main>
+    <small>IX / ТЕСТОВА ЗБІРКА</small>
+    <h1>Дев’ята ніч</h1>
+    <p>
+      Перевірка 3D-графіки перед перенесенням гри. У сцені мають бути сходи,
+      освітлення й тіні.
+    </p>
+    <canvas></canvas>
+    <p id="status" role="status">Завантаження…</p>
+    <a href="./classic.html">Грати у версію 1.0</a
+    ><a href="https://vchornyipm.github.io/ninth-night/"
+      >Відкрити публічну гру</a
+    >
+  </main>
+  <script type="module" src="./platform/main.ts"></script>
+</html>

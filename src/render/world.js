@@ -139,7 +139,8 @@ export function createWorld(
       );
     scene.updateMatrixWorld(true);
   }
-  let closeUp, cut;
+  let closeUp;
+  const cut = cinema(k, scene);
   function attack(t, grab, pull, bite) {
     if (!closeUp) {
       const stage = new T.Scene(),
@@ -184,8 +185,13 @@ export function createWorld(
     draw(s) {
       sync(s);
       if (s.mode === "intro" || s.mode === "retry") {
-        cut ??= cinema(k);
-        return cut(renderer, s, camera.aspect);
+        cat.root.visible = false;
+        beam.intensity = 0;
+        try {
+          return cut(renderer, s, camera.aspect);
+        } finally {
+          cat.root.visible = true;
+        }
       }
       renderer.render(scene, camera);
       if (s.mode === "play" && !s.hidden) {

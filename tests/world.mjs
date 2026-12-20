@@ -103,17 +103,10 @@ function move(code, t) {
   for (let n = 0; n < t; n++) update(0.025);
   window.onkeyup({ code });
 }
-move("KeyW", 38);
-assert(state().X > 8 && state().X < 9);
-view();
-assert(world.camera.position.y > 1);
-move("KeyW", 38);
-assert.equal(state().level, 1);
-move("KeyS", 76);
-assert.equal(state().level, 0);
-mouse({ target: nodes.c, movementX: 80, movementY: 5 });
-assert(state().A > 0);
-console.log("Stairs, mouse and scene initialization PASS");
+assert.equal(state().X, 2.5);
+assert.equal(state().Y, 10.5);
+move("KeyW", 10);
+assert(state().Y < 10.2);
 function sight(o, from, to) {
   const d = to.clone().sub(from);
   return world.pick({
@@ -314,6 +307,23 @@ function changeFloor() {
   window.onkeyup({ code: "KeyW" });
   assert.equal(state().level, 1 - l);
 }
+function toStairs() {
+  walkTo(6.5, 6.5);
+  face(0);
+}
+game.reset();
+toStairs();
+move("KeyW", 38);
+assert(state().X > 8 && state().X < 9);
+view();
+assert(world.camera.position.y > 1);
+move("KeyW", 38);
+assert.equal(state().level, 1);
+move("KeyS", 76);
+assert.equal(state().level, 0);
+mouse({ target: nodes.c, movementX: 80, movementY: 5 });
+assert(state().A > 0);
+console.log("Stairs, mouse and scene initialization PASS");
 for (const difficulty of [1, 0, 2]) {
   if (difficulty !== 1) {
     nodes.start.selectedIndex = difficulty;
@@ -446,7 +456,9 @@ for (let i = 78; i < 109; i++) tick(40000 + i * 60);
 for (let i = 0; i < 20; i++) nodes.struggle.onclick();
 for (let i = 109; i < 136; i++) tick(40000 + i * 60);
 if (game.state().mode === "intro") game.keyboard({ code: "KeyE" });
-game.reset();
+assert.equal(state().X, 2.5);
+assert(Math.abs(state().Y - 5.483) < 0.001);
+toStairs();
 move("KeyW", 76);
 assert.equal(state().level, 1);
 move("KeyS", 76);
@@ -541,6 +553,7 @@ for (const down of [false, true]) {
   nodes.start.onclick();
   if (game.state().mode === "intro") game.keyboard({ code: "KeyE" });
   assert.equal(state().mode, "play");
+  toStairs();
   if (down) move("KeyW", 76);
   for (let i = 0; i < 140 && state().time < 3.41; i++) update(0.025);
   const dir = down ? "KeyS" : "KeyW";
@@ -819,6 +832,7 @@ nodes.go.onclick();
 nodes.start.onclick();
 first.keyboard({ code: "KeyE" });
 const original = first.state();
+assert.deepEqual([original.X, original.Y], [2.5, 10.5]);
 original.gear.torch = true;
 original.gear.left = 47;
 original.doors[0].f = 1;
@@ -955,5 +969,7 @@ for (let i = 7; i < 10 * (prisoner.state().diff + 1); i++)
 for (let i = 0; i < 26; i++) tick(138000 + i * 60);
 assert.equal(prisoner.state().mode, "play");
 assert.equal(prisoner.inspect().night, 2);
+assert.equal(prisoner.state().level, 0);
+assert(Math.abs(prisoner.state().Y - 5.483) < 0.001);
 assert.equal(prisoner.state().hand, color);
 console.log("Legacy locks and restored escape progress PASS");

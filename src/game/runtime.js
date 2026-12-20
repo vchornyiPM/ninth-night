@@ -1,4 +1,4 @@
-import { chapter, populate, fall } from "./chapter.js";
+import { cell, chapter, populate, fall } from "./chapter.js";
 import { presence } from "./online.js";
 import { attachTouch } from "./touch.js";
 import { archive, slots } from "./saves.js";
@@ -223,9 +223,7 @@ export function startGame(world, assets) {
     stamina = 1;
 
     unlocked = false;
-    X = 6.45;
-    Y = 6.5;
-    A = 0;
+
     m = spawnHunter();
     items = [
       ["exit", 8, 5],
@@ -245,6 +243,7 @@ export function startGame(world, assets) {
     if (diff === 2)
       Object.assign(gear, { torch: true, on: true, left: charge, battery: 1 });
     floors();
+    bedside();
     locks = 0;
     keys = 0;
     hidden = null;
@@ -354,6 +353,12 @@ export function startGame(world, assets) {
       cover.appendChild(button);
     }
   }
+  function bedside() {
+    const bed = desks.find((o) => o.name === "Ліжко");
+    X = bed.x;
+    Y = bed.y - 1;
+    A = Math.atan2(8.5 - Y, 3.5 - X);
+  }
   function nextNight() {
     pitch = 0;
     low = false;
@@ -362,9 +367,9 @@ export function startGame(world, assets) {
     gear.on = false;
     impact = null;
     night++;
-    X = 6.45;
-    Y = 6.5;
-    A = 0;
+    X = cell.x;
+    Y = cell.z + cell.landing;
+    A = Math.PI / 2;
     m = spawnHunter();
     time = noise = scare = 0;
     seen = false;
@@ -2175,6 +2180,7 @@ export function startGame(world, assets) {
     } catch {}
   }
   function resume(screen = "play") {
+    if (mode === "intro" && screen === "play") bedside();
     const cinematic = mode === "intro" || mode === "retry";
     mode = screen;
     sceneTime = releaseTime = tug = 0;

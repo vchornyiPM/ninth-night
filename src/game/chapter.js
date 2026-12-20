@@ -40,3 +40,6 @@ export function fall(o, dt, hit) {
     if (f.v < 0.16 && t === 1) delete o.fall;
   }
 }
+
+// The cutscene uses local coordinates relative to the storage room's north wall.
+export const cell = { x: 2.5, z: 5.87, landing: -0.387 };

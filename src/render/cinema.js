@@ -1,8 +1,9 @@
+import { cell } from "../game/chapter.js";
 import * as T from "three";
 import { oval, mesh, form } from "./model.js";
 import { creature } from "./creature.js";
 
-export function cinema(k) {
+export function cinema(k, house) {
   const { box, group, mat, wood, floor } = k;
   const room = new T.Scene(),
     lens = new T.PerspectiveCamera(43, 1, 0.01, 8);
@@ -45,7 +46,12 @@ export function cinema(k) {
   oval(head, skin, 0, 0, 0, 0.069, 0.086, 0.073);
   oval(head, hair, 0, 0.043, -0.014, 0.078, 0.061, 0.084);
   oval(head, skin, 0, -0.013, 0.071, 0.011, 0.014, 0.012);
-  const wall = group(room);
+  const stage = group(house, cell.x, 0, cell.z);
+  const wall = group(stage);
+  const fill = new T.PointLight(0xffdbb5, 1.1, 2.4);
+  fill.position.set(0.35, 0.8, 0.24);
+  stage.add(fill);
+  fill.visible = false;
   box(wall, wood, 0, 0.68, -0.819, 1.1, 1.36, 0.06);
   for (const height of [0.25, 0.85, 1.18])
     box(wall, 0x2d2825, 0, height, -0.781, 1.1, 0.07, 0.022);
@@ -66,6 +72,7 @@ export function cinema(k) {
     const anchor = new T.Vector3(d * 0.37, 0.85, -0.75);
     mesh(wall, mat(0x95816b), hoop, anchor.x, anchor.y, anchor.z);
     const line = box(wall, 0xbf9464, 0, 0, 0, 0.015, 0.015, 1);
+    line.visible = false;
     limbs.push({ arm, leg, rope, d, anchor, line, end: new T.Vector3() });
   }
   const beast = creature(k);
@@ -83,8 +90,7 @@ export function cinema(k) {
     lens.aspect = aspect;
     lens.updateProjectionMatrix();
     bed.visible = wake;
-    wall.visible = !intro;
-    door.visible = intro;
+
     door.rotation.y = intro && !wake ? -1.49 * ease(t / 0.68) : 0;
     beast.root.visible = intro && !wake && t > 1.3;
     beast.root.position.set(0.89 - 0.8 * grab, 0, -0.19 + 0.23 * grab);
@@ -111,7 +117,7 @@ export function cinema(k) {
       boy.position.set(
         0,
         0.56 - 0.16 * free + 0.016 * s.tug,
-        -0.717 + 0.33 * free + 0.022 * s.tug,
+        -0.717 + (cell.landing + 0.717) * free + 0.022 * s.tug,
       );
       boy.rotation.set(
         0.13 + s.tug * 0.19 + 0.35 * Math.sin(free * Math.PI),
@@ -146,7 +152,7 @@ export function cinema(k) {
         rope.getWorldPosition(end);
         line.position.lerpVectors(anchor, end, 0.5);
         line.scale.z = anchor.distanceTo(end);
-        line.lookAt(end);
+        line.lookAt(end.add(stage.position));
       }
     }
     if (wake) lens.position.set(1.19, 0.77, 1.08);
@@ -163,6 +169,16 @@ export function cinema(k) {
       wake ? 0.42 : intro ? 0.46 : 0.54,
       boy.position.z,
     );
-    renderer.render(room, lens);
+    if (intro) return renderer.render(room, lens);
+    stage.add(boy);
+    lens.position.add(stage.position);
+    fill.visible = true;
+    try {
+      renderer.render(house, lens);
+    } finally {
+      room.add(boy);
+      fill.visible = false;
+      for (const { line } of limbs) line.visible = false;
+    }
   };
 }

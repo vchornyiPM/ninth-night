@@ -1,3 +1,4 @@
+import { cinema } from "./cinema.js";
 import { routeAt, elevation as routeHeight } from "../game/routes.js";
 import { storm } from "./storm.js";
 import { handModel } from "./hand.js";
@@ -58,12 +59,14 @@ export function createWorld(
     }
     objects.sync(s);
     const { flash, power } = updateSky(s.time, s.pref.flashes !== false);
-    ambient.intensity = 1.05 + flash * 0.95;
-    for (const light of bulbs) light.intensity = 1.3 * power;
+    const dark = s.story?.total === 5;
+    ambient.intensity =
+      (dark ? 0.034 : s.diff === 1 ? 0.79 : 1.05) + flash * 0.95;
+    for (const light of bulbs) light.intensity = dark ? 0 : 1.3 * power;
     const lit = s.gear?.on && !s.hidden;
-    beam.intensity = lit ? 10 : 3.8;
-    beam.distance = lit ? 12 : 7.8;
-    beam.angle = lit ? 0.68 : 0.87;
+    beam.intensity = dark ? (lit ? 6 : 0) : lit ? 10 : 3.8;
+    beam.distance = dark ? 4.7 : lit ? 12 : 7.8;
+    beam.angle = dark ? 0.45 : lit ? 0.68 : 0.87;
     beam.color.setHex(lit ? 0xe4efff : 0xffe6bd);
     const climbing = s.X >= 7 && s.X < 10 && s.Y >= 6 && s.Y < 7;
     let floor = climbing ? (s.X - 7) / 3 : s.level;
@@ -136,7 +139,7 @@ export function createWorld(
       );
     scene.updateMatrixWorld(true);
   }
-  let closeUp;
+  let closeUp, cut;
   function attack(t, grab, pull, bite) {
     if (!closeUp) {
       const stage = new T.Scene(),
@@ -180,6 +183,10 @@ export function createWorld(
   return {
     draw(s) {
       sync(s);
+      if (s.mode === "intro" || s.mode === "retry") {
+        cut ??= cinema(k);
+        return cut(renderer, s, camera.aspect);
+      }
       renderer.render(scene, camera);
       if (s.mode === "play" && !s.hidden) {
         hand.pose(s, camera.aspect, camera);

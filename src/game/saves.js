@@ -47,7 +47,24 @@ function check(ok) {
 export function decode(raw, doors) {
   const { version, date, run: r } = JSON.parse(raw);
   check(version === 1 && Number.isFinite(date) && r.levels.length === 2);
-  check(["play", "pad", "note", "retry"].includes(r.screen));
+  if (r.story) {
+    const { total, codes, done, taps, page } = r.story;
+    check(
+      [2, 3, 5].includes(total) &&
+        codes.length === (total === 5 ? 2 : 1) &&
+        codes[0] === r.code &&
+        codes.every((x) => /^\d{4}$/.test(x)) &&
+        Number.isInteger(done) &&
+        done >= 0 &&
+        done <= codes.length &&
+        r.unlocked === (done === codes.length) &&
+        Number.isInteger(taps) &&
+        taps >= 0 &&
+        taps <= 10 * (r.diff + 1) &&
+        codes[page],
+    );
+  }
+  check(["intro", "play", "pad", "note", "retry"].includes(r.screen));
   check(
     [0, 1].includes(r.level) &&
       [0, 1, 2].includes(r.diff) &&

@@ -100,6 +100,7 @@ export function attachTouch(root, send, look) {
     hand,
     target,
     code,
+    codePrefix = "",
     input: pin,
   }) {
     const screen =
@@ -121,7 +122,7 @@ export function attachTouch(root, send, look) {
       }
     }
     if (screen !== "play") {
-      const text = screen === "pad" ? pin.padEnd(4, "_") : code;
+      const text = codePrefix + (screen === "pad" ? pin.padEnd(4, "_") : code);
       if (display.textContent !== text) display.textContent = text;
       pad.hidden = screen !== "pad";
       return;

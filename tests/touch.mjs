@@ -207,6 +207,8 @@ assert.equal(state().pref.quality, 4, "phones start on low quality");
 assert.equal(root.hidden, true, "overlay stays hidden in menus");
 nodes.go.onclick();
 nodes.start.onclick();
+assert.equal(state().mode, "intro");
+nodes.struggle.onclick();
 view();
 assert.equal(state().mode, "play");
 assert.equal(root.hidden, false);

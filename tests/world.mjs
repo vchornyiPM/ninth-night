@@ -94,6 +94,8 @@ const game = startGame(world, {
 const { state, inspect, update, view } = game;
 nodes.go.onclick();
 nodes.start.onclick();
+assert.equal(state().mode, "intro");
+for (let i = 0; i < 145; i++) tick(500 + i * 60);
 assert.equal(state().mode, "play");
 const key = (code) => game.keyboard({ code });
 function move(code, t) {
@@ -182,9 +184,9 @@ for (let n = 0; n < 16; n++) {
         );
     }
 }
-assert.equal(tested.size, 6);
+assert.equal(tested.size, 7);
 console.log("3D ray targets PASS", tested);
-assert.equal(tested.size, 6);
+assert.equal(tested.size, 7);
 const wait = (t) => {
   for (let i = 0; i < t; i++) {
     // Isolate progression from chase; test capture separately below.
@@ -312,37 +314,82 @@ function changeFloor() {
   window.onkeyup({ code: "KeyW" });
   assert.equal(state().level, 1 - l);
 }
-game.reset();
-take("#ffd238");
-walkTo(13.5, 7.5);
-face(Math.PI / 2);
-key("KeyF");
-wait(26);
-assert(!inspect().hand);
-take("#ff4337");
-exit();
-changeFloor();
-take("#36baff");
-walkTo(13.5, 2.5);
-aim(
-  state().items.find((o) => o.k === "note"),
-  0,
-  0.376,
-);
-assert.equal(state().mode, "note");
-key("KeyQ");
-changeFloor();
-exit();
-exit();
-assert.equal(state().mode, "pad");
-for (const d of inspect().code) game.keyboard({ key: d, code: "Digit" + d });
-key("Enter");
-exit();
-view();
-wait(22);
-assert.equal(state().mode, "win");
-console.log("Full keyboard escape PASS");
+for (const difficulty of [1, 0, 2]) {
+  if (difficulty !== 1) {
+    nodes.start.selectedIndex = difficulty;
+    nodes.start.onclick();
+    key("KeyE");
+  }
+  game.reset();
+  assert.equal(state().story.total, [2, 3, 5][difficulty]);
+  if (difficulty === 2) {
+    assert(state().gear.on);
+    walkTo(2.5, 2.5);
+    aim(
+      state().items.find((o) => o.k === "note"),
+      0,
+      0.376,
+    );
+    assert.equal(state().story.page, 1);
+    key("KeyQ");
+  }
+  take("#ffd238");
+  walkTo(13.5, 7.5);
+  face(Math.PI / 2);
+  key("KeyF");
+  wait(26);
+  assert(!inspect().hand);
+  take("#ff4337");
+  exit();
+  if (difficulty > 0) {
+    take("#54dd86");
+    exit();
+  }
+  if (difficulty === 2)
+    for (const color of ["#bd79ff", "#ff9032"]) {
+      changeFloor();
+      take(color);
+      changeFloor();
+      exit();
+    }
+  changeFloor();
+  take("#36baff");
+  walkTo(13.5, 2.5);
+  aim(
+    state().items.find((o) => o.k === "note"),
+    0,
+    0.376,
+  );
+  assert.equal(state().mode, "note");
+  key("KeyQ");
+  changeFloor();
+  exit();
+  exit();
+  assert.equal(state().mode, "pad");
+  for (const d of inspect().code) game.keyboard({ key: d, code: "Digit" + d });
+  key("Enter");
+  if (difficulty === 2) {
+    assert(!state().unlocked);
+    exit();
+    for (const d of inspect().code)
+      game.keyboard({ key: d, code: "Digit" + d });
+    key("Enter");
+    assert.equal(state().story.done, 1);
+    exit();
+    for (const d of state().story.codes[1])
+      game.keyboard({ key: d, code: "Digit" + d });
+    key("Enter");
+  }
+  assert(state().unlocked);
+  exit();
+  view();
+  wait(22);
+  assert.equal(state().mode, "win");
+  console.log("Full keyboard escape PASS", difficulty);
+}
+nodes.start.selectedIndex = 1;
 nodes.start.onclick();
+if (game.state().mode === "intro") game.keyboard({ code: "KeyE" });
 for (let n = 1; n <= 5; n++) {
   assert.equal(inspect().night, n);
   const s = state();
@@ -351,10 +398,21 @@ for (let n = 1; n <= 5; n++) {
   assert.equal(state().mode, "caught");
   for (let i = 0; i < 23; i++) tick((n * 100 + i) * 60);
   assert.equal(state().mode, n === 5 ? "lost" : "retry");
-  if (n < 5) nodes.start.onclick();
+  if (n < 5) {
+    for (let i = 23; i < 55; i++) tick((n * 100 + i) * 60);
+    game.keyboard({ code: "KeyE", repeat: true });
+    assert.equal(state().story.taps, 0);
+    for (let i = 0; i < 19; i++) key("KeyE");
+    assert.equal(state().mode, "retry");
+    nodes.struggle.onclick();
+    for (let i = 55; i < 82; i++) tick((n * 100 + i) * 60);
+    assert.equal(state().mode, "play");
+  }
+  if (game.state().mode === "intro") game.keyboard({ code: "KeyE" });
 }
 console.log("Five nights and defeat PASS");
 nodes.start.onclick();
+if (game.state().mode === "intro") game.keyboard({ code: "KeyE" });
 walkTo(3.5, 7.5);
 const locker = state().items.find(
   (o) => o.k === "box" && o.x === 4.5 && o.y === 7.5,
@@ -384,7 +442,10 @@ assert.equal(state().mode, "caught");
 for (let i = 0; i < 78; i++) tick(40000 + i * 60);
 assert.equal(state().mode, "retry");
 console.log("Locker escape, witnessed entry and scare PASS");
-nodes.start.onclick();
+for (let i = 78; i < 109; i++) tick(40000 + i * 60);
+for (let i = 0; i < 20; i++) nodes.struggle.onclick();
+for (let i = 109; i < 136; i++) tick(40000 + i * 60);
+if (game.state().mode === "intro") game.keyboard({ code: "KeyE" });
 game.reset();
 move("KeyW", 76);
 assert.equal(state().level, 1);
@@ -398,6 +459,7 @@ delete nodes.back;
 key("Escape");
 assert.equal(state().mode, "pause");
 nodes.start.onclick();
+if (game.state().mode === "intro") game.keyboard({ code: "KeyE" });
 assert.equal(state().mode, "play");
 console.log("Crouch and pause PASS");
 
@@ -477,6 +539,7 @@ assert.equal(visited.size, 20);
 for (const point of ["0/19/7", "0/3/15", "1/9/15"]) assert(visited.has(point));
 for (const down of [false, true]) {
   nodes.start.onclick();
+  if (game.state().mode === "intro") game.keyboard({ code: "KeyE" });
   assert.equal(state().mode, "play");
   if (down) move("KeyW", 76);
   for (let i = 0; i < 140 && state().time < 3.41; i++) update(0.025);
@@ -533,6 +596,7 @@ assert.equal(think(sighting, footsteps), sighting);
 console.log("Search, fallback patrol and sight over sound PASS");
 
 nodes.start.onclick();
+if (game.state().mode === "intro") game.keyboard({ code: "KeyE" });
 function collect(type, x, z) {
   const o = state().items.find((item) => item.type === type);
   walkTo(x, z);
@@ -666,6 +730,7 @@ console.log(
 // Each alternate exit is reached on foot, with normal pickup and center ray.
 for (const id of ["garage", "cellar", "attic"]) {
   nodes.start.onclick();
+  if (game.state().mode === "intro") game.keyboard({ code: "KeyE" });
   if (id === "garage") collect("hammer", 14.5, 6.5);
   if (id === "cellar") collect("torch", 6.5, 6.5);
   if (id === "attic") {
@@ -703,6 +768,9 @@ for (const id of ["garage", "cellar", "attic"]) {
     gate();
     assert(!state().motion);
     const dropped = state().items.find((item) => item.k === "key");
+    assert(dropped.fall);
+    wait(42);
+    assert(!dropped.fall);
     aim(dropped, 0, 0.024);
     assert.equal(state().hand, "#36baff");
   } else {
@@ -749,6 +817,7 @@ const reboot = () =>
 const first = reboot();
 nodes.go.onclick();
 nodes.start.onclick();
+first.keyboard({ code: "KeyE" });
 const original = first.state();
 original.gear.torch = true;
 original.gear.left = 47;
@@ -808,6 +877,7 @@ disk.clear();
 const third = reboot();
 nodes.go.onclick();
 nodes.start.onclick();
+third.keyboard({ code: "KeyE" });
 const live = third.state();
 const lockerIndex = live.items.findIndex((o) => o.k === "box");
 const openedDesk = live.items.findIndex((o) => o.k === "desk" && o.color);
@@ -864,3 +934,26 @@ assert(nodes.cover.innerHTML.includes("Сховище недоступне"));
 assert(!disk.has("nine.run.v1.2"));
 localStorage.setItem = originalWrite;
 console.log("Periodic autosave and storage failure feedback PASS");
+const previous = JSON.parse(disk.get(saveKey));
+delete previous.run.story;
+previous.run.screen = "retry";
+disk.set(saveKey, JSON.stringify(previous));
+const legacy = reboot();
+nodes.continue.onclick();
+assert.equal(legacy.state().story.total, 2);
+assert.equal(legacy.state().story.codes[0], savedCode);
+for (let i = 0; i < 32; i++) tick(122000 + i * 60);
+for (let i = 0; i < 7; i++) nodes.struggle.onclick();
+events.pagehide();
+const prisoner = reboot();
+nodes.continue.onclick();
+assert.equal(prisoner.state().story.taps, 7);
+assert.equal(prisoner.state().mode, "retry");
+for (let i = 0; i < 32; i++) tick(133000 + i * 60);
+for (let i = 7; i < 10 * (prisoner.state().diff + 1); i++)
+  nodes.struggle.onclick();
+for (let i = 0; i < 26; i++) tick(138000 + i * 60);
+assert.equal(prisoner.state().mode, "play");
+assert.equal(prisoner.inspect().night, 2);
+assert.equal(prisoner.state().hand, color);
+console.log("Legacy locks and restored escape progress PASS");

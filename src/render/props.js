@@ -1,3 +1,4 @@
+import { colors } from "../game/chapter.js";
 import { buildRoute } from "./routes.js";
 import { elevation } from "../game/routes.js";
 import { toolModel } from "./tools.js";
@@ -268,19 +269,19 @@ export function props(scene, s, k) {
           o,
         ),
       );
-    const locks = ["#ff4337", "#36baff"].map((col, i) => {
+    const locks = colors.slice(0, s.story?.total ?? 2).map((col, i) => {
       const b = box(
         door,
         mat(col, true),
         0.245,
-        0.43 + 0.195 * i,
+        0.125 + 0.132 * i,
         0.044,
         0.138,
         0.133,
         0.034,
         o,
       );
-      box(door, ink, 0.245, 0.43 + 0.195 * i, 0.07, 0.021, 0.047, 0.02, o);
+      box(door, ink, 0.245, 0.125 + 0.132 * i, 0.07, 0.021, 0.047, 0.02, o);
       return { b, col };
     });
     events.push((st) => {
@@ -394,10 +395,19 @@ export function props(scene, s, k) {
           keys.delete(o);
         }
       for (const o of st.items)
-        if (o.k === "key" && !keys.has(o)) {
-          let p = key(o, roots[st.level]);
-          p.position.set(o.x, 0.024 + elevation(o.x, o.y, st.level), o.y);
-          p.rotation.y = 0.25;
+        if (o.k === "key") {
+          let p = keys.get(o) ?? key(o, roots[st.level]);
+          p.position.set(
+            o.x,
+            0.024 + (o.fall?.h ?? o.rest ?? 0) + elevation(o.x, o.y, st.level),
+            o.y,
+          );
+          const a = o.fall ? Math.min(1, o.fall.age / 0.52) : 1;
+          p.rotation.set(
+            0.65 * Math.sin(a * Math.PI * 2),
+            0.25 + Math.PI * 2 * a,
+            0,
+          );
         }
     },
   };

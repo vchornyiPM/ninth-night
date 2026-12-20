@@ -1,3 +1,4 @@
+import { chapter, populate, fall } from "./chapter.js";
 import { presence } from "./online.js";
 import { attachTouch } from "./touch.js";
 import { archive, slots } from "./saves.js";
@@ -82,6 +83,10 @@ export function startGame(world, assets) {
   };
   let gear, impact;
   const charge = 90;
+  let story,
+    sceneTime = 0,
+    releaseTime = 0,
+    tug = 0;
   function floors() {
     let first = items;
     let second = first
@@ -124,6 +129,7 @@ export function startGame(world, assets) {
       }));
       levels[spec.level].list.push(route, ...route.buttons);
     }
+    populate(levels, story);
     loadFloor(0);
   }
   function loadFloor(i) {
@@ -235,6 +241,9 @@ export function startGame(world, assets) {
     ].map(([k, x, y]) => ({ k, x: x + 0.5, y: y + 0.5 }));
     furnish();
     code = String(1000 + Math.floor(Math.random() * 9000));
+    story = chapter(diff, code);
+    if (diff === 2)
+      Object.assign(gear, { torch: true, on: true, left: charge, battery: 1 });
     floors();
     locks = 0;
     keys = 0;
@@ -318,24 +327,9 @@ export function startGame(world, assets) {
     if (sel) sel.selectedIndex = diff;
     cover.querySelector("button").onclick = () => {
       if (sel) diff = sel.selectedIndex;
-      if (mode == "retry") {
-        pitch = 0;
-        low = false;
-        entry = hidden = motion = null;
-        if (level) switchFloor(0);
-        gear.on = false;
-        impact = null;
-        night++;
-        X = 6.45;
-        Y = 6.5;
-        A = 0;
-        m = spawnHunter();
-        time = noise = scare = 0;
-        seen = false;
-        held = {};
-        stamina = 1;
-      } else if (mode != "pause") reset();
-      resume();
+      if (mode === "pause") return resume();
+      reset();
+      resume("intro");
     };
     let extra = document.createElement("button");
     extra.textContent = L("Налаштування");
@@ -359,7 +353,30 @@ export function startGame(world, assets) {
       button.onclick = home;
       cover.appendChild(button);
     }
-    if (mode === "retry") checkpoint();
+  }
+  function nextNight() {
+    pitch = 0;
+    low = false;
+    entry = hidden = motion = null;
+    if (level) switchFloor(0);
+    gear.on = false;
+    impact = null;
+    night++;
+    X = 6.45;
+    Y = 6.5;
+    A = 0;
+    m = spawnHunter();
+    time = noise = scare = 0;
+    seen = false;
+    held = {};
+    stamina = 1;
+
+    story.taps = 0;
+    if (story.total === 5) {
+      gear.left = Math.max(gear.left, charge / 2);
+      gear.on = true;
+    }
+    resume();
   }
   function say(s, t = 2) {
     tip = s;
@@ -432,6 +449,7 @@ export function startGame(world, assets) {
         sound(90, 190, 0.46, 0.045, "triangle");
         return;
       }
+      if (o.fall) return;
       if (!o.color) return say("Порожньо", 0.8);
       if (hand) return say("Space • Кинути ключ");
       gesture("grab", o, 0.52);
@@ -442,6 +460,7 @@ export function startGame(world, assets) {
       return;
     }
     if (o.k == "note") {
+      story.page = o.page || 0;
       read = true;
       mode = "note";
       return;
@@ -455,7 +474,7 @@ export function startGame(world, assets) {
         hand = null;
         locks += keys;
         keys = 0;
-        say("Замки " + locks + "/2");
+        say("Замки " + locks + "/" + story.total);
         return;
       }
       if (!unlocked) {
@@ -463,10 +482,10 @@ export function startGame(world, assets) {
         input = "";
         return;
       }
-      if (locks == 2) {
+      if (locks === story.total) {
         gesture("escape", o, 1.05);
         sound(170, 40, 0.75);
-      } else say("Потрібно 🔴 + 🔵 + Код");
+      } else say("Замки " + locks + "/" + story.total);
       return;
     }
     items.splice(items.indexOf(o), 1);
@@ -660,6 +679,18 @@ export function startGame(world, assets) {
     return true;
   };
   function dispatch(k, e) {
+    if (mode === "intro" || mode === "retry") {
+      if (k === "Escape") {
+        checkpoint();
+        home();
+        return;
+      }
+      if (k === "KeyE") {
+        e.preventDefault?.();
+        sceneAction();
+      }
+      return;
+    }
     if (mode == "note") {
       mode = "play";
       return;
@@ -669,10 +700,12 @@ export function startGame(world, assets) {
       else if (e.code == "Backspace") input = input.slice(0, -1);
       else if (/^\d$/.test(e.key) && input.length < 4) input += e.key;
       else if (k == "Enter") {
-        unlocked = input == code;
+        const ok = input === story.codes[story.done];
+        if (ok) story.done++;
+        unlocked = story.done === story.codes.length;
         mode = "play";
-        say(unlocked ? "Код ✓ • E" : "Неправильний код");
-        sound(unlocked ? 650 : 90, 150, 0.4);
+        say(ok ? "Код ✓ • E" : "Неправильний код");
+        sound(ok ? 650 : 90, 150, 0.4);
       }
       return;
     }
@@ -886,6 +919,12 @@ export function startGame(world, assets) {
       audio?.foot(m, X, Y, A, level, hidden);
   }
   function update(dt) {
+    for (const o of items)
+      if (o.fall)
+        fall(o, dt, (v) => {
+          sound(1650, 880, 0.13, 0.025 * v, "triangle");
+          sound(2800, 1850, 0.075, 0.012 * v);
+        });
     animateAction(dt);
     if (mode != "play" || motion?.kind == "escape") return;
     if (motion?.kind == "out" && sees()) seen = true;
@@ -1319,19 +1358,65 @@ export function startGame(world, assets) {
   function drop() {
     if (flight(X, Y)) return say("↑ 2 / ↓ 1");
     if (!hand) return;
-    let r = 0.8;
-    while (
-      r > 0 &&
-      (solid(X + r * C(A), Y + r * S(A)) ||
-        doorAt(X + r * C(A), Y + r * S(A)) ||
-        !clearLine(X, Y, X + r * C(A), Y + r * S(A)))
-    )
-      r = Math.max(0, r - 0.1);
-    items.push({ k: "key", x: X + r * C(A), y: Y + r * S(A), color: hand });
+    let r = 0,
+      rest = 0;
+    for (let i = 1; i <= 20; i++) {
+      const d = i * 0.04,
+        x = X + d * C(A),
+        y = Y + d * S(A);
+      if (flight(x, y) || doorAt(x, y) || !clearLine(X, Y, x, y)) break;
+      const desk = desks.find(
+        (o) => Math.abs(x - o.x) < o.rx && Math.abs(y - o.y) < o.ry,
+      );
+      if (desk) {
+        if (
+          !low &&
+          !desk.color &&
+          ["Шухляда", "Тумбочка", "Полиця"].includes(desk.name)
+        ) {
+          const along = (desk.x - X) * C(A) + (desk.y - Y) * S(A);
+          if (
+            along <= 1.05 &&
+            D(desk.x - X - along * C(A), desk.y - Y - along * S(A)) < 0.13
+          ) {
+            r = along;
+            rest = 0.27;
+          }
+        }
+        break;
+      }
+      if (items.some((o) => o.k === "note" && D(x - o.x, y - o.y) < 0.31))
+        break;
+      if (walkable(x, y) && !solid(x, y)) r = d;
+      else if (
+        lockers.some(
+          (o) =>
+            Math.abs(x - o.x) < o.rx + 0.1 && Math.abs(y - o.y) < o.ry + 0.1,
+        )
+      )
+        break;
+    }
+    if (doorAt(X + r * C(A), Y + r * S(A))) return say("Двері");
+    items.push({
+      k: "key",
+      x: X,
+      y: Y,
+      color: hand,
+      rest,
+      fall: {
+        x: X,
+        y: Y,
+        endX: X + r * C(A),
+        endY: Y + r * S(A),
+        age: 0,
+        h: low ? 0.21 : 0.42,
+        v: 0.19,
+      },
+    });
     keys = 0;
     hand = null;
-    sound(1200, 180, 0.3);
-    say("Ключ на підлозі", 0.7);
+
+    if (!rest) say("Ключ на підлозі", 0.7);
   }
   let turnKick = 0,
     armTurn = 0;
@@ -1523,6 +1608,11 @@ export function startGame(world, assets) {
     return {
       hand,
       gear,
+      diff,
+      story,
+      sceneTime,
+      releaseTime,
+      tug,
       armTurn,
       running,
       held,
@@ -1686,8 +1776,14 @@ export function startGame(world, assets) {
       "/5　　Ключі " +
       keys +
       "　　Замки " +
-      (locks + Number(unlocked)) +
-      "/3　　" +
+      locks +
+      "/" +
+      story.total +
+      " · Код " +
+      story.done +
+      "/" +
+      story.codes.length +
+      "  " +
       (read ? "📜 ✓" : "");
     const belt = [
       gear.torch &&
@@ -1785,7 +1881,14 @@ export function startGame(world, assets) {
       g.textAlign = "center";
       g.fillStyle = "#ffdcac";
       g.font = "bold 54px monospace";
-      g.fillText(mode == "note" ? code : input.padEnd(4, "_"), 400, 230);
+      g.fillText(
+        (story.codes.length > 1
+          ? (mode === "note" ? story.page : story.done) + 1 + " / 2   "
+          : "") +
+          (mode == "note" ? story.codes[story.page] : input.padEnd(4, "_")),
+        400,
+        230,
+      );
       msg.textContent =
         mode == "note"
           ? "Запам’ятай код • Esc — Назад"
@@ -1823,22 +1926,90 @@ export function startGame(world, assets) {
       g.restore();
     }
   }
+  const needed = () => 10 * (diff + 1);
+  function sceneAction() {
+    if (mode === "intro") {
+      resume();
+      return;
+    }
+    if (mode !== "retry" || sceneTime < 1.3 || story.taps >= needed()) return;
+    story.taps++;
+    tug = 1;
+    sound(110 + story.taps * 2, 53, 0.13, 0.065, "triangle");
+    checkpoint();
+  }
+  by("struggle").onclick = sceneAction;
+  let breathBuffer;
+  function breathe() {
+    if (!pref.volume || !ac?.sampleRate) return;
+    if (!breathBuffer) {
+      const size = Math.floor(ac.sampleRate * 1.35);
+      breathBuffer = ac.createBuffer(1, size, ac.sampleRate);
+      const data = breathBuffer.getChannelData(0);
+      let air = 0;
+      for (let i = 0; i < size; i++) {
+        const f = i / size;
+        air = 0.89 * air + 0.11 * (Math.random() * 2 - 1);
+        data[i] = air * Math.sin(Math.PI * 2 * f) ** 2 * (f < 0.5 ? 0.6 : 1);
+      }
+    }
+    const source = ac.createBufferSource(),
+      gain = ac.createGain();
+    gain.gain.value = 0.003 * pref.volume;
+    source.buffer = breathBuffer;
+    source.connect(gain);
+    gain.connect(ac.destination);
+    source.start();
+  }
+  function cinema(dt) {
+    if (document.hidden) return;
+    const intro = mode === "intro";
+    const before = sceneTime;
+    sceneTime += dt;
+    tug = Math.max(0, tug - dt * 4);
+    if (intro && before < 2.1 && sceneTime >= 2.1)
+      sound(164, 32, 0.65, 0.11, "sawtooth");
+    if (intro && sceneTime >= 6.8) return resume();
+    if (!intro && story.taps >= needed()) {
+      releaseTime += dt;
+      if (releaseTime >= 1.15) return nextNight();
+    }
+    world.draw(state());
+    g.clearRect(0, 0, 800, 450);
+    hud.textContent = msg.textContent = "";
+    const alpha = intro
+      ? Math.min(
+          progress(sceneTime, 2.7, 3),
+          1 - progress(sceneTime, 4.5, 4.95),
+        )
+      : 1 - progress(sceneTime, 1, 1.3);
+    rect(0, 0, 800, 450, "rgba(0,0,0," + alpha + ")");
+    const btn = by("struggle");
+    btn.hidden = (!intro && sceneTime < 1.3) || releaseTime > 0;
+    if (btn.hidden) return;
+    const text = L(intro ? "Пропустити" : "Звільнитися");
+    btn.textContent =
+      (pref.touch ? "" : cap("KeyE") + " · ") +
+      text +
+      (intro ? "" : "  " + story.taps + " / " + needed());
+    if (!intro) {
+      rect(260, 315, 280, 6, "#161416");
+      rect(260, 315, (280 * story.taps) / needed(), 6, "#efbe81");
+      if (Math.floor(before / 1.5) !== Math.floor(sceneTime / 1.5)) breathe();
+    }
+  }
   function frame(t) {
     syncOnline(mode, document.hidden);
-    let dt = Math.min(0.05, (t - last) / 1000);
+    let dt = Math.max(0, Math.min(0.05, (t - last) / 1000));
     last = t;
+    if (mode === "intro" || mode === "retry") cinema(dt);
     if (mode == "play") {
       update(dt);
       if (mode === "caught" || time >= nextSave) checkpoint();
     }
     if (mode == "caught" && (scare += dt) > (seen ? 3.5 : 1)) {
       if (night < 5) {
-        mode = "retry";
-        menu(
-          "Ніч " + (night + 1),
-          (seen ? "Шафа • " : "Тебе спіймали • ") + "Збережено ✓",
-          "Продовжити",
-        );
+        resume("retry");
       } else {
         mode = "lost";
         menu(
@@ -1892,7 +2063,11 @@ export function startGame(world, assets) {
       gear,
       hand,
       target,
-      code,
+      code: story.codes[story.page],
+      codePrefix:
+        story.codes.length === 2
+          ? (mode === "note" ? story.page : story.done) + 1 + "/2 · "
+          : "",
       input,
     });
   }
@@ -1948,6 +2123,7 @@ export function startGame(world, assets) {
       noise,
       stamina,
       beat,
+      story,
       code,
       read,
       locks,
@@ -1960,7 +2136,11 @@ export function startGame(world, assets) {
     };
   }
   function checkpoint() {
-    if (!["play", "pad", "note", "pause", "caught", "retry"].includes(mode))
+    if (
+      !["intro", "play", "pad", "note", "pause", "caught", "retry"].includes(
+        mode,
+      )
+    )
       return;
     nextSave = time + 3;
     if ((mode === "caught" || mode === "retry") && night >= 5)
@@ -1970,6 +2150,7 @@ export function startGame(world, assets) {
   }
   function onLeave() {
     syncOnline(mode, true);
+    if (mode === "intro" || mode === "retry") checkpoint();
     held = {};
     touch?.reset();
     audio?.volume(0);
@@ -1994,8 +2175,12 @@ export function startGame(world, assets) {
     } catch {}
   }
   function resume(screen = "play") {
+    const cinematic = mode === "intro" || mode === "retry";
     mode = screen;
-    landscape();
+    sceneTime = releaseTime = tug = 0;
+    by("struggle").hidden = true;
+    if (mode === "intro" || mode === "retry") document.exitPointerLock?.();
+    if (!cinematic) landscape();
     syncTouch();
     cover.style.display = "none";
     cover.innerHTML = "";
@@ -2047,16 +2232,13 @@ export function startGame(world, assets) {
       unlocked,
       input,
     } = r);
+    story = r.story || { ...chapter(0, code), done: Number(unlocked) };
     loadFloor(r.level);
     running = false;
     target = near = null;
     scare = cue = 0;
     audio?.reset();
-    if (r.screen === "retry") {
-      mode = "retry";
-      checkpoint();
-      menu("Ніч " + (night + 1), "", "Продовжити");
-    } else resume(r.screen);
+    resume(r.screen);
   }
   function confirmChange(text, yes, no) {
     panel(
@@ -2143,6 +2325,7 @@ export function startGame(world, assets) {
   }
 
   function home() {
+    by("struggle").hidden = true;
     const auto = saves.read("auto");
     mode = "menu";
     hud.textContent = msg.textContent = "";
@@ -2153,7 +2336,9 @@ export function startGame(world, assets) {
           (auto.run.night + Number(auto.run.screen === "retry")) +
           "</button>"
         : "") +
-        '<button id="go">Грати</button><button id="saves">Збереження</button><button id="opts">Налаштування 🌐</button><button id="help">Керування</button><small>Скрімер зі звуком · <span id="onlineHome">Онлайн · ' + (onlineCount ?? "—") + '</span></small>',
+        '<button id="go">Грати</button><button id="saves">Збереження</button><button id="opts">Налаштування 🌐</button><button id="help">Керування</button><small>Скрімер зі звуком · <span id="onlineHome">Онлайн · ' +
+        (onlineCount ?? "—") +
+        "</span></small>",
     );
     if (auto.run) by("continue").onclick = () => restore("auto");
     by("saves").onclick = () => manager(auto.error);
@@ -2294,7 +2479,7 @@ export function startGame(world, assets) {
   function startScreen() {
     menu(
       "Складність",
-      "Ⅰ　Золотий ключ → Кабінет (F) → 🔴 Червоний<br>Ⅱ　🔵 Синій + 📜 Код　 •　 Передпокій ↑ 2 / ↓ 1 (W / S)<br>Ⅰ　Вихід → Їдальня · Північ　 •　 🔴 + 🔵 + Код<br>Ⅰ Майстерня → Гараж 🔨　 •　 Ⅰ Спальня → Підвал 🔦<br>Ⅱ Вітальня → Горище 🔵<br>Кіт чує біг (Shift)　 •　 Шафа (E)<br><small>🔦 T — Ліхтарик　 •　 🔨 G — Молоток　 •　 F — Відмички</small><br><small>⚠ Скрімер зі звуком</small>",
+      "🔑 2 / 3 / 5　 •　 Код 1 / 1 / 2<br>Ⅰ　Золотий ключ → Кабінет (F) → 🔴 Червоний<br>Ⅱ　🔵 Синій + 📜 Код　 •　 Передпокій ↑ 2 / ↓ 1 (W / S)<br>Ⅰ　Вихід → Їдальня · Північ　 •　 🔑 + Код<br>Ⅰ Майстерня → Гараж 🔨　 •　 Ⅰ Спальня → Підвал 🔦<br>Ⅱ Вітальня → Горище 🔵<br>Кіт чує біг (Shift)　 •　 Шафа (E)<br><small>🔦 T — Ліхтарик　 •　 🔨 G — Молоток　 •　 F — Відмички</small><br><small>⚠ Скрімер зі звуком</small>",
       "Грати",
     );
     let btn = document.createElement("button");
@@ -2305,8 +2490,8 @@ export function startGame(world, assets) {
   }
   document.title = L("Дев’ята ніч • Тіні дому") + " · 3D";
   document.documentElement.lang = lex[lang][0];
-  applyPrefs();
   reset();
+  applyPrefs();
   view();
   home();
   requestAnimationFrame(frame);

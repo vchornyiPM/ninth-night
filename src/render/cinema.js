@@ -23,9 +23,12 @@ export function cinema(k, house) {
   box(room, wood, 0, 1.15, -0.88, 0.71, 0.3, 0.06);
   box(room, mat(0x537487, true), 0, 0.5, -1.7, 0.9, 1.1, 0.04);
   const door = group(room, -0.33, 0, -0.83);
-  box(door, wood, 0.33, 0.5, 0, 0.66, 1, 0.04);
-  for (let i = 0; i < 4; i++)
-    box(door, 0x48352a, 0.33, 0.19 + i * 0.21, 0.025, 0.51, 0.17, 0.02);
+  box(door, k.oak, 0.33, 0.5, 0, 0.66, 1, 0.04);
+  for (let i = 0; i < 4; i++) {
+    const y = 0.19 + i * 0.21;
+    box(door, 0x3e2418, 0.33, y, 0.025, 0.51, 0.17, 0.02);
+    box(door, k.oak, 0.33, y, 0.035, 0.48, 0.145, 0.012);
+  }
   oval(door, mat(0xe2bb76), 0.56, 0.52, 0.06, 0.029, 0.03, 0.03);
   const bed = group(room);
   box(bed, wood, 0, 0.095, 0, 0.69, 0.19, 1.15);

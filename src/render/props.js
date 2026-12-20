@@ -16,7 +16,7 @@ import { H } from "./house.js";
 const brass = 0xd9a969,
   ink = 0x171719;
 export function props(scene, s, k) {
-  const { box, mat, group, wood, sign, paper } = k;
+  const { box, mat, group, wood, oak, plaque, paper } = k;
   const roots = [],
     events = [],
     keys = new Map(),
@@ -90,22 +90,24 @@ export function props(scene, s, k) {
         0.014,
         0.029,
       ).rotation.x = 0.46;
+    bevel(leaf, 0x231e19, 0, 0.865, 0.022, 0.365, 0.096, 0.018, null, 0.006);
     const label = box(
       leaf,
-      sign(s.L("Шафа")),
+      plaque(s.L("Шафа")),
       0,
-      0.879,
-      0.018,
-      0.315,
-      0.08,
+      0.865,
+      0.034,
+      0.35,
+      0.086,
       0.008,
     );
+    label.receiveShadow = label.castShadow = false;
     box(leaf, ink, 0.218, 0.476, 0.026, 0.084, 0.195, 0.026);
     bevel(leaf, brass, 0.218, 0.476, 0.064, 0.043, 0.15, 0.043, o);
     for (let j of [-1, 1])
       bevel(leaf, brass, 0.218, 0.476 + j * 0.07, 0.047, 0.043, 0.026, 0.06, o);
     events.push((st) => {
-      label.material = sign(st.L("Шафа"));
+      label.material = plaque(st.L("Шафа"));
       let a = 0;
       if (st.hidden === o) {
         let t = st.entry.t;
@@ -241,54 +243,61 @@ export function props(scene, s, k) {
     box(p, k.sky, 0, 0.51, 0.002, 0.94, 1.02, 0.002);
     const leaf = group(p, -0.47, 0, 0.025);
     const door = group(leaf, 0.47);
-    box(door, wood, 0, 0.51, 0, 0.94, 1.02, 0.04, o);
+    box(door, oak, 0, 0.51, 0, 0.94, 1.02, 0.04, o);
+    for (const side of [-1, 1])
+      bevel(door, oak, 0.426 * side, 0.51, 0.034, 0.072, 0.99, 0.028, o);
+    for (const y of [0.055, 0.78, 0.96])
+      bevel(door, oak, 0, y, 0.031, 0.78, 0.071, 0.02, o);
     const label = box(
       door,
-      sign(s.L("Вихід")),
+      plaque(s.L("Вихід")),
       0,
-      0.81,
-      0.032,
+      0.824,
+      0.046,
       0.64,
       0.15,
       0.021,
       o,
     );
-    box(door, ink, -0.22, 0.51, 0.04, 0.22, 0.328, 0.04, o);
-    let pad = [];
-    for (let j = 0; j < 9; j++)
-      pad.push(
-        box(
-          door,
-          brass,
-          -0.282 + (j % 3) * 0.06,
-          0.432 + Math.floor(j / 3) * 0.078,
-          0.068,
-          0.043,
-          0.043,
-          0.017,
-          o,
-        ),
-      );
+    label.receiveShadow = label.castShadow = false;
+    bevel(door, bronze, -0.22, 0.51, 0.04, 0.235, 0.355, 0.042, o);
+    const pad = box(door, k.keypad, -0.22, 0.51, 0.064, 0.212, 0.33, 0.017, o);
+    pad.castShadow = pad.receiveShadow = false;
+    const led = box(
+      door,
+      mat(0xff9f40, true),
+      -0.22,
+      0.646,
+      0.077,
+      0.155,
+      0.013,
+      0.008,
+      o,
+    );
     const locks = colors.slice(0, s.story?.total ?? 2).map((col, i) => {
-      const b = box(
+      const y = 0.43 + 0.132 * (i - ((s.story?.total ?? 2) - 1) / 2);
+      bevel(door, bronze, 0.245, y, 0.04, 0.14, 0.12, 0.034, o);
+      const b = bevel(door, mat(col), 0.245, y, 0.06, 0.12, 0.103, 0.015, o);
+      oval(door, bronze, 0.245, y, 0.069, 0.036, 0.036, 0.009).userData.target =
+        o;
+      oval(
         door,
-        mat(col, true),
+        ink,
         0.245,
-        0.125 + 0.132 * i,
-        0.044,
-        0.138,
-        0.133,
-        0.034,
-        o,
-      );
-      box(door, ink, 0.245, 0.125 + 0.132 * i, 0.07, 0.021, 0.047, 0.02, o);
+        y + 0.008,
+        0.079,
+        0.011,
+        0.011,
+        0.004,
+      ).userData.target = o;
+      box(door, ink, 0.245, y - 0.008, 0.079, 0.011, 0.029, 0.008, o);
       return { b, col };
     });
     events.push((st) => {
-      label.material = sign(st.L("Вихід"));
+      label.material = plaque(st.L("Вихід"));
       for (let { b, col } of locks)
-        b.material = mat(st.opened.includes(col) ? "#72ffb5" : col, true);
-      for (let b of pad) b.material = mat(st.unlocked ? 0x6cd58a : brass, true);
+        b.material = st.opened.includes(col) ? mat("#72ffb5", true) : mat(col);
+      led.material = mat(st.unlocked ? 0x6cd58a : 0xff9f40, true);
       leaf.rotation.y = st.motion?.kind == "escape" ? -st.motion.t * 1.46 : 0;
     });
   }
@@ -315,26 +324,32 @@ export function props(scene, s, k) {
     }
     s.doors.forEach((o, j) => {
       const leaf = group(root);
-      box(leaf, wood, 0, 0.49, 0, 0.966, 0.98, 0.08);
+      box(leaf, oak, 0, 0.49, 0, 0.966, 0.98, 0.08);
       const plates = [],
         levers = [];
+      for (const y of [0.185, 0.795])
+        bevel(leaf, bronze, -0.469, y, 0, 0.028, 0.125, 0.095);
       for (let f of [-1, 1]) {
-        for (let y of [0.23, 0.76])
-          box(leaf, 0x543321, 0, y, 0.045 * f, 0.758, 0.34, 0.019);
-        for (const y of [0.23, 0.76]) {
-          bevel(leaf, wood, 0, y, 0.054 * f, 0.69, 0.279, 0.014);
-          bevel(leaf, 0x633f2c, 0, y, 0.061 * f, 0.63, 0.223, 0.013);
-          bevel(leaf, bronze, -0.469, y, 0, 0.026, 0.112, 0.093);
+        for (const y of [0.232, 0.751]) {
+          box(leaf, 0x301c13, 0, y, 0.044 * f, 0.737, 0.362, 0.014);
+          bevel(leaf, 0xa36b42, 0, y, 0.051 * f, 0.714, 0.342, 0.019);
+          bevel(leaf, 0x492618, 0, y, 0.057 * f, 0.677, 0.305, 0.017);
+          for (const side of [-1, 1])
+            bevel(leaf, oak, 0.163 * side, y, 0.061 * f, 0.306, 0.273, 0.018);
         }
-        bevel(leaf, 0x392724, 0.36, 0.465, 0.05 * f, 0.08, 0.173, 0.024);
-        oval(leaf, bronze, 0.36, 0.49, 0.068 * f, 0.03, 0.03, 0.023);
-        const pivot = group(leaf, 0.36, 0.49, 0.086 * f);
-        bevel(pivot, brass, -0.062, 0, 0, 0.152, 0.026, 0.032);
+        bevel(leaf, bronze, 0.404, 0.47, 0.049 * f, 0.076, 0.201, 0.019);
+        bevel(leaf, 0x493729, 0.404, 0.47, 0.059 * f, 0.061, 0.18, 0.009);
+        oval(leaf, ink, 0.404, 0.425, 0.066 * f, 0.011, 0.012, 0.005);
+        box(leaf, ink, 0.404, 0.411, 0.066 * f, 0.012, 0.024, 0.005);
+        oval(leaf, bronze, 0.404, 0.508, 0.071 * f, 0.029, 0.029, 0.024);
+        const pivot = group(leaf, 0.404, 0.508, 0.095 * f);
+        bevel(pivot, brass, -0.064, 0, 0, 0.156, 0.025, 0.032);
+        oval(pivot, bronze, -0.133, 0, 0, 0.022, 0.017, 0.019);
         levers.push(pivot);
         plates.push(
           box(
             leaf,
-            sign(s.L("Кабінет")),
+            plaque(s.L("Кабінет")),
             0,
             0.75,
             0.075 * f,
@@ -343,11 +358,21 @@ export function props(scene, s, k) {
             0.011,
           ),
         );
+        plates.at(-1).castShadow = plates.at(-1).receiveShadow = false;
         if (f < 0) plates.at(-1).rotation.y = Math.PI;
       }
+      const frame = group(
+        root,
+        o.x + 0.5,
+        0,
+        o.y + 0.5,
+        o.y === 4 || o.y === 8 ? 0 : Math.PI / 2,
+      );
+      for (const side of [-1, 1])
+        bevel(frame, oak, 0.501 * side, 0.49, 0, 0.043, 0.982, 0.174);
       box(
         root,
-        wood,
+        oak,
         o.x + 0.5,
         1.057,
         o.y + 0.5,
@@ -375,7 +400,7 @@ export function props(scene, s, k) {
             Math.sin(Math.PI * Math.min(1, 2 * (v.shut ? 1 - v.f : v.f)));
         for (const plate of plates) {
           plate.visible = v.locked;
-          plate.material = sign(st.L("Кабінет"));
+          plate.material = plaque(st.L("Кабінет"));
         }
       });
     });

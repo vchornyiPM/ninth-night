@@ -1,3 +1,4 @@
+import { finishes } from "./finishes.js";
 import * as T from "three";
 export function kit() {
   const cache = new Map(),
@@ -13,9 +14,10 @@ export function kit() {
       );
     return cache.get(id);
   }
-  function texture(paint, lit = true) {
+  function texture(paint, lit = true, width = 256, height = width) {
     let c = document.createElement("canvas");
-    c.width = c.height = 256;
+    c.width = width;
+    c.height = height;
     let t = c.getContext("2d");
     t.save();
     paint(t);
@@ -98,5 +100,16 @@ export function kit() {
     parent.add(mesh);
     return mesh;
   }
-  return { mat, wood, floor, sky, paper, sign, group, box, unit };
+  return {
+    ...finishes(texture),
+    mat,
+    wood,
+    floor,
+    sky,
+    paper,
+    sign,
+    group,
+    box,
+    unit,
+  };
 }

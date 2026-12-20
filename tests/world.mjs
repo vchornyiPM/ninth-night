@@ -597,3 +597,67 @@ wait(65);
 assert(!lock.locked && !lock.shut && !state().gear.pick);
 assert.equal(inspect().locks, 0);
 console.log("Gear pickup, power, hammer noise and quiet entry PASS");
+
+import { weather, stepSound, ambience } from "../src/game/atmosphere.js";
+assert(weather(4.87).flash > 0.6);
+assert(weather(5.19).power < 0.4);
+assert.equal(weather(5.19, false).power, 1);
+assert.equal(weather(4.87, false).flash, 0);
+const right = { x: 0, y: 2, level: 0, stride: 1, phase: 0.25 };
+const cue = stepSound(right, 0, 0, 0, 0, false);
+assert(cue.pan > 0.9);
+assert(stepSound(right, 0, 0, Math.PI, 0, false).pan < -0.9);
+assert(stepSound(right, 0, 0, 0, 1, false).gain < cue.gain * 0.25);
+assert(stepSound(right, 0, 0, 0, 0, true).gain < cue.gain);
+assert.equal(stepSound(right, 0, 12, 0, 0, false).gain, 0);
+const clips = [],
+  gains = [];
+const mix = ambience({
+  createGain() {
+    const gain = {};
+    gains.push(gain);
+    return { gain, connect() {} };
+  },
+  createBuffer(_, n, rate) {
+    const data = new Float32Array(n);
+    return { data, seconds: n / rate, getChannelData: () => data };
+  },
+  createStereoPanner() {
+    return { pan: {}, connect() {} };
+  },
+  createBufferSource() {
+    return {
+      connect() {},
+      start() {
+        clips.push(this);
+      },
+    };
+  },
+});
+mix.volume(75);
+assert.equal(gains[0].value, 0.75);
+assert(clips[0].loop);
+for (let i = 1; i <= 1280; i++) mix.advance(i / 20, 0.05, 0, false, false);
+assert.equal(clips.length, 6);
+mix.advance(65, 0.05, 1.5, false, false);
+mix.foot(right, 0, 0, 0, 0, false);
+assert.deepEqual(
+  clips.slice(-2).map((o) => o.buffer.seconds),
+  [0.56, 0.32],
+);
+for (const { buffer } of clips) {
+  assert(buffer.data.every((n) => Number.isFinite(n) && Math.abs(n) <= 1));
+  assert(buffer.data.some((n) => Math.abs(n) > 0.03));
+}
+mix.volume(0);
+assert.equal(gains[0].value, 0);
+stage.draw({ ...sample, time: 4.87, pref: { ...sample.pref, flashes: true } });
+const lightning = stage.scene.children.find(
+  (o) => o.isPointLight && o.distance === 4,
+);
+assert(lightning.intensity > 2);
+stage.draw({ ...sample, time: 4.87, pref: { ...sample.pref, flashes: false } });
+assert.equal(lightning.intensity, 0);
+console.log(
+  "Rain, thunder timing, window light, flicker, reduced flashes, floorboards, stereo steps and mute PASS",
+);

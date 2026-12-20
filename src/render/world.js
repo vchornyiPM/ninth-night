@@ -1,3 +1,4 @@
+import { storm } from "./storm.js";
 import { handModel } from "./hand.js";
 import * as T from "three";
 import { kit } from "./kit.js";
@@ -20,7 +21,9 @@ export function createWorld(
     hand = handModel(k);
   scene.background = new T.Color(0x0c1820);
   scene.fog = new T.FogExp2(0x0a141b, 0.158);
-  scene.add(camera, cat.root, new T.HemisphereLight(0xc0dcff, 0xd2997d, 1.05));
+  const ambient = new T.HemisphereLight(0xc0dcff, 0xd2997d, 1.05);
+  const updateSky = storm(k.sky, k.mat(0xffde9d, true));
+  scene.add(camera, cat.root, ambient);
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = T.PCFShadowMap;
   const beam = new T.SpotLight(0xffe6bd, 3.8, 7.8, 0.87, 0.82, 1.46);
@@ -33,7 +36,8 @@ export function createWorld(
   beam.shadow.normalBias = 0.004;
   camera.add(beam, beam.target);
   const bulbs = [0, 1, 2].map(() => new T.PointLight(0xffb875, 1.3, 2.9, 1.2));
-  scene.add(...bulbs);
+  const lightning = new T.PointLight(0xbadfff, 0, 4, 1.35);
+  scene.add(...bulbs, lightning);
   const centers = [];
   for (const x of [3, 8.5, 14])
     for (const z of [2.5, 6.5, 10.5])
@@ -41,11 +45,10 @@ export function createWorld(
   let current,
     objects,
     lastSize = "",
-    built = false;
+    panes;
   function sync(s) {
-    if (!built) {
-      house(scene, s.M, k);
-      built = true;
+    if (!panes) {
+      panes = house(scene, s.M, k);
     }
     if (current !== s.levels) {
       objects?.dispose();
@@ -53,6 +56,9 @@ export function createWorld(
       current = s.levels;
     }
     objects.sync(s);
+    const { flash, power } = updateSky(s.time, s.pref.flashes !== false);
+    ambient.intensity = 1.05 + flash * 0.95;
+    for (const light of bulbs) light.intensity = 1.3 * power;
     const lit = s.gear?.on && !s.hidden;
     beam.intensity = lit ? 10 : 3.8;
     beam.distance = lit ? 12 : 7.8;
@@ -77,6 +83,17 @@ export function createWorld(
     }
     const lift = climbing ? 0.028 * Math.sin(Math.PI * floor * 15) ** 2 : 0;
     camera.position.set(s.X, H * floor + (s.low ? 0.305 : 0.56) + lift, s.Y);
+    lightning.intensity = flash * 4.6;
+    if (flash > 0.001) {
+      lightning.position.copy(
+        panes.reduce((a, b) =>
+          a.distanceToSquared(camera.position) <
+          b.distanceToSquared(camera.position)
+            ? a
+            : b,
+        ),
+      );
+    }
     camera.rotation.set(s.pitch / 465, -s.A - Math.PI / 2, 0, "YXZ");
     const elevation =
       s.m.x >= 7 && s.m.x < 10 && s.m.y >= 6 && s.m.y < 7

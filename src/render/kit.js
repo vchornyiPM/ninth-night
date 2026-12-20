@@ -80,26 +80,8 @@ export function kit() {
     for (let i = 0; i < 8; i++)
       t.fillRect(22, 67 + i * 20, 195 - (i % 3) * 35, 5);
   });
-  const sky = texture((t) => {
-    const c = t.createLinearGradient(0, 0, 0, 256);
-    c.addColorStop(0, "#10233e");
-    c.addColorStop(1, "#89b7ca");
-    t.fillStyle = c;
-    t.fillRect(0, 0, 256, 256);
-    t.fillStyle = "#e2f5ff";
-    t.beginPath();
-    t.arc(164, 68, 24, 0, Math.PI * 2);
-    t.fill();
-    t.fillStyle = "#132530";
-    for (let i = 0; i < 22; i++) {
-      let x = i * 13;
-      t.beginPath();
-      t.moveTo(x - 25, 256);
-      t.lineTo(x, 130 + Math.random() * 85);
-      t.lineTo(x + 25, 256);
-      t.fill();
-    }
-  }, false);
+  // storm.js paints the shared canvas before the first frame.
+  const sky = texture(() => {}, false);
   function group(parent, x = 0, y = 0, z = 0, angle = 0) {
     const g = new T.Group();
     g.position.set(x, y, z);

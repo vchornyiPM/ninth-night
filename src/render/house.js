@@ -8,7 +8,15 @@ export function house(scene, grid, k) {
     brass = 0xb38552;
   const plaster = [0x868273, 0x697b75, 0x72828c, 0x97766a];
   const lamp = mat(0xffde9d, true);
+  const panes = [];
   function windowFrame(parent, x, z, dir) {
+    panes.push(
+      new T.Vector3(
+        x + 0.18 * Math.sin(dir),
+        parent.position.y + 0.59,
+        z + 0.18 * Math.cos(dir),
+      ),
+    );
     const p = group(parent, x, 0.59, z, dir);
     box(p, sky, 0, 0, 0.012, 0.76, 0.62, 0.012);
     for (let s of [-1, 1]) {
@@ -115,4 +123,5 @@ export function house(scene, grid, k) {
     batch.castShadow = batch.receiveShadow = true;
     scene.add(batch);
   }
+  return panes;
 }

@@ -1,3 +1,4 @@
+import { ambience } from "./atmosphere.js";
 import { spawnHunter, decide, waypoint } from "./hunter.js";
 import lex from "./words.json" with { type: "json" };
 export function startGame(world, assets) {
@@ -168,6 +169,7 @@ export function startGame(world, assets) {
     target,
     input,
     ac,
+    audio,
     last = 0,
     held = {},
     scare,
@@ -264,7 +266,11 @@ export function startGame(world, assets) {
     a.start();
     a.stop(t + d);
   }
+  document.addEventListener("visibilitychange", () =>
+    audio?.volume(document.hidden || mode !== "play" ? 0 : pref.volume),
+  );
   function menu(title, body, label) {
+    audio?.volume(0);
     if (mode == "pause") {
       held = {};
     }
@@ -310,6 +316,9 @@ export function startGame(world, assets) {
       lockView();
       ac ??= new AudioContext();
       ac.resume();
+      audio ??= ambience(ac);
+      if (!time) audio.reset();
+      audio.volume(pref.volume);
       say("Ніч " + night + " • Shift • Кіт чує біг", 3);
     };
     let extra = document.createElement("button");
@@ -760,9 +769,15 @@ export function startGame(world, assets) {
     }
     if (flight(m.x, m.y) && !flight(x, y)) m.level = Number(x >= 10);
     m.stride = travel / dt;
+    const before = m.phase;
     m.phase = (m.phase + travel / (m.stride > 2 ? 2.45 : 1.55)) % 1;
     m.x = x;
     m.y = y;
+    if (
+      Math.floor(before * 2 + 0.5) !==
+      Math.floor((m.phase + (m.phase < before ? 1 : 0)) * 2 + 0.5)
+    )
+      audio?.foot(m, X, Y, A, level, hidden);
   }
   function update(dt) {
     animateAction(dt);
@@ -797,6 +812,8 @@ export function startGame(world, assets) {
       (h("ShiftLeft") || h("ShiftRight")) &&
       ["KeyW", "KeyS", "KeyA", "KeyD"].some(h);
     stamina = Math.min(1, Math.max(0, stamina + dt * (running ? -0.35 : 0.15)));
+    const oldX = X,
+      oldY = Y;
     noise -= dt;
     if (!hidden && (!motion || motion.kind == "door")) {
       armTurn += (turnKick - armTurn) * (1 - Math.exp(-19 * dt));
@@ -808,6 +825,8 @@ export function startGame(world, assets) {
         dy = (S(A) * u + C(A) * v) * s;
       movePlayer(dx, dy);
     }
+    const walk = flight(X, Y) ? 0 : D(X - oldX, Y - oldY);
+    audio?.advance(time, dt, walk, low, running);
     let heard = null;
     const stairs = flight(X, Y);
     const point = { x: X, y: Y, level: stairs ? Number(X > 8.5) : level };
@@ -1677,6 +1696,7 @@ export function startGame(world, assets) {
         );
       }
     }
+    audio?.volume(mode === "play" && !document.hidden ? pref.volume : 0);
     if (["play", "note", "pad", "caught"].includes(mode)) view();
     requestAnimationFrame(frame);
   }
@@ -1686,6 +1706,8 @@ export function startGame(world, assets) {
     sense: 100,
     turn: 100,
     volume: 75,
+    flashes: !globalThis.matchMedia?.("(prefers-reduced-motion: reduce)")
+      .matches,
     invert: false,
   };
   let pref = { ...defaults };
@@ -1765,7 +1787,8 @@ export function startGame(world, assets) {
             slider("volume", "Гучність", 0, 100) +
             '<label><input id="flip" type="checkbox"> Інвертувати рух миші по вертикалі</label>'
           : '<label>Деталізація стін <select id="quality"><option value="4">Низька</option><option value="2">Середня</option><option value="1">Висока</option></select></label>' +
-            slider("light", "Яскравість", 60, 180)) +
+            slider("light", "Яскравість", 60, 180) +
+            '<label><input id="flashes" type="checkbox"> Спалахи й мерехтіння</label>') +
         '</article><button id="back">Назад</button><button id="keys">⌨ Керування</button><button id="restore">Відновити стандартні</button>',
     );
     by("lng").onclick = languages;
@@ -1786,6 +1809,12 @@ export function startGame(world, assets) {
         applyPrefs();
       };
     } else {
+      by("flashes").checked = pref.flashes;
+      by("flashes").onchange = (e) => {
+        pref.flashes = e.target.checked;
+        applyPrefs();
+        view();
+      };
       by("quality").value = pref.quality;
       by("quality").onchange = (e) => {
         pref.quality = +e.target.value;

@@ -103,7 +103,8 @@ export function handModel({ group, mat, box }) {
     }
     const dt = T.MathUtils.clamp(s.time - last, 0, 0.1);
     last = s.time;
-    const moving = s.held?.KeyW || s.held?.KeyS || s.held?.KeyA || s.held?.KeyD;
+    const moving =
+      s.walking || s.held?.KeyW || s.held?.KeyS || s.held?.KeyA || s.held?.KeyD;
     phase += dt * (s.running ? 12 : 7);
     sway = T.MathUtils.damp(sway, moving ? (s.running ? 1.6 : 1) : 0, 14, dt);
     const action = s.motion,

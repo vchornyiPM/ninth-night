@@ -1,3 +1,4 @@
+import { attachTouch } from "./touch.js";
 import { archive, slots } from "./saves.js";
 import { routes, routeAt, createRoute, press, status } from "./routes.js";
 import { ambience } from "./atmosphere.js";
@@ -282,6 +283,7 @@ export function startGame(world, assets) {
     audio?.volume(document.hidden || mode !== "play" ? 0 : pref.volume),
   );
   function menu(title, body, label) {
+    syncTouch();
     audio?.volume(0);
     if (mode == "pause") {
       held = {};
@@ -299,7 +301,9 @@ export function startGame(world, assets) {
             : "") +
           "<button>" +
           label +
-          "</button><small>W/S/A/D — Рух • 🖱 — Огляд • F — Двері • Ctrl — Присідання • Space — Кинути ключ • E — Дія • Esc — Пауза</small>",
+          (pref.touch
+            ? "</button><small>◉ ← Рух　 •　 Огляд → ☝　 •　 Ⅱ Пауза</small>"
+            : "</button><small>W/S/A/D — Рух • 🖱 — Огляд • F — Двері • Ctrl — Присідання • Space — Кинути ключ • E — Дія • Esc — Пауза</small>"),
       ),
     );
     let sel = cover.querySelector("select");
@@ -500,6 +504,7 @@ export function startGame(world, assets) {
       .replace("Escape", "Esc");
   }
   function cap(action) {
+    if (pref.touch && ["KeyT", "KeyF", "KeyG"].includes(action)) return "";
     return physical(binds[action]);
   }
   function savedKeys() {
@@ -525,7 +530,30 @@ export function startGame(world, assets) {
     if (e.code == "Escape") return "Escape";
     return "";
   }
+  function mobileHints(s) {
+    return s
+      .replaceAll("W / S", "↕")
+      .replace(/(🔦|🔨) [TG] — /gu, "$1 ")
+      .replace("F — Відмички", "🔓 Відмички")
+      .replace(
+        /\b(W \/ S|E|F|T|G|Space|Shift|Ctrl|Esc|Enter)\b/g,
+        (k) =>
+          ({
+            "W / S": "↕",
+            E: "⊙",
+            F: "🚪",
+            G: "🔨",
+            T: "🔦",
+            Space: "🔑↓",
+            Shift: "Біг",
+            Ctrl: "Присідання",
+            Esc: "✕",
+            Enter: "✓",
+          })[k],
+      );
+  }
   function shortcuts(s) {
+    if (pref.touch) return mobileHints(s.replaceAll("W / S", "↕"));
     return s.replace(/\b(W|S|A|D|E|F|T|G|Space|Shift|Ctrl|Esc|Enter)\b/g, (k) =>
       cap(
         {
@@ -599,7 +627,9 @@ export function startGame(world, assets) {
       back();
       return;
     }
-    let k = logical(e);
+    dispatch(logical(e), e);
+  }
+  function dispatch(k, e) {
     if (mode == "note") {
       mode = "play";
       return;
@@ -618,7 +648,7 @@ export function startGame(world, assets) {
     }
     if (mode != "play" || !k || e.metaKey || e.altKey) return;
     e.preventDefault?.();
-    held[k] = true;
+    if (!e.touch) held[k] = true;
     if (k == "Escape") {
       mode = "pause";
       checkpoint();
@@ -850,13 +880,15 @@ export function startGame(world, assets) {
       }
     }
     ttl -= dt;
-    let h = (k) => +!!held[k];
+    const h = (k) => +!!held[k];
+    const u = h("KeyW") - h("KeyS") + (touch?.y || 0);
+    const v = h("KeyD") - h("KeyA") + (touch?.x || 0);
     running =
       !low &&
       !hidden &&
       stamina > 0.02 &&
-      (h("ShiftLeft") || h("ShiftRight")) &&
-      ["KeyW", "KeyS", "KeyA", "KeyD"].some(h);
+      !!(h("ShiftLeft") || h("ShiftRight") || touch?.sprint) &&
+      D(u, v) > 0.01;
     stamina = Math.min(1, Math.max(0, stamina + dt * (running ? -0.35 : 0.15)));
     const oldX = X,
       oldY = Y;
@@ -864,9 +896,7 @@ export function startGame(world, assets) {
     if (!hidden && (!motion || motion.kind == "door")) {
       armTurn += (turnKick - armTurn) * (1 - Math.exp(-19 * dt));
       turnKick *= Math.exp(-8 * dt);
-      let u = h("KeyW") - h("KeyS"),
-        v = h("KeyD") - h("KeyA"),
-        s = (dt * (running ? 3.9 : low ? 1.05 : 2.05)) / Math.max(1, D(u, v)),
+      let s = (dt * (running ? 3.9 : low ? 1.05 : 2.05)) / Math.max(1, D(u, v)),
         dx = (C(A) * u - S(A) * v) * s,
         dy = (S(A) * u + C(A) * v) * s;
       movePlayer(dx, dy);
@@ -1276,7 +1306,8 @@ export function startGame(world, assets) {
   let turnKick = 0,
     armTurn = 0;
   function lockView() {
-    if (mode != "play" || document.pointerLockElement === c) return;
+    if (pref.touch || mode != "play" || document.pointerLockElement === c)
+      return;
     try {
       c.requestPointerLock?.()?.catch?.(() => {});
     } catch {}
@@ -1294,14 +1325,16 @@ export function startGame(world, assets) {
       (document.pointerLockElement !== c && e.target !== c)
     )
       return;
-    rotateView(((e.movementX || 0) * 0.003 * pref.sense) / 100);
+    aimDelta((e.movementX || 0) * 0.003, ((e.movementY || 0) * 0.65) / 465);
+  }
+  function aimDelta(dx, dy) {
+    if (hidden || (motion && motion.kind !== "door") || mode !== "play") return;
+    rotateView((dx * pref.sense) / 100);
     pitch = Math.max(
       -655,
       Math.min(
         615,
-        pitch -
-          (((e.movementY || 0) * 0.65 * pref.sense) / 100) *
-            (pref.invert ? -1 : 1),
+        pitch - ((dy * 465 * pref.sense) / 100) * (pref.invert ? -1 : 1),
       ),
     );
   }
@@ -1463,6 +1496,7 @@ export function startGame(world, assets) {
       armTurn,
       running,
       held,
+      walking: !!(touch?.x || touch?.y),
       X,
       Y,
       A,
@@ -1583,7 +1617,18 @@ export function startGame(world, assets) {
   function view() {
     if (hidden && entry && mode == "play") lockerFrame();
     else renderView();
+    syncTouch();
     if (mode == "play" && !hidden && !motion) {
+      g.save();
+      if (pref.touch) {
+        g.translate(400, 225);
+        const unit = Math.min(1.7, 800 / Math.max(1, c.clientWidth));
+        g.scale(
+          unit,
+          (unit * 450 * c.clientWidth) / (800 * Math.max(1, c.clientHeight)),
+        );
+        g.translate(-400, -225);
+      }
       oval(400, 225, 4, 4, "#0009");
       oval(400, 225, 2.7, 2.7, "white");
       if (target) {
@@ -1593,6 +1638,7 @@ export function startGame(world, assets) {
         g.arc(400, 225, 7, 0, Math.PI * 2);
         g.stroke();
       }
+      g.restore();
     }
   }
 
@@ -1626,7 +1672,10 @@ export function startGame(world, assets) {
       gear.hammer && "🔨 " + cap("KeyG"),
       gear.pick && "🔓 " + cap("KeyF"),
     ].filter(Boolean);
-    if (belt.length) {
+    if (pref.touch) {
+      if (belt.length) hud.textContent += " · " + belt.join(" ");
+      if (running) hud.textContent += " · ШУМ";
+    } else if (belt.length) {
       g.save();
       g.font = "bold 14px sans-serif";
       g.textAlign = "right";
@@ -1636,13 +1685,18 @@ export function startGame(world, assets) {
       g.fillText(belt.join("    "), 778, 422);
       g.restore();
     }
-    rect(25, 417, 125, 5, "#182729");
-    rect(25, 417, 125 * stamina, 5, running ? "#ff8752" : "#ade6cd");
-    if (running) {
-      g.fillStyle = "#ffae73";
-      g.font = "13px sans-serif";
-      g.textAlign = "left";
-      g.fillText(L("ШУМ"), 25, 407);
+    if (pref.touch) {
+      rect(295, 431, 210, 4, "#182729");
+      rect(295, 431, 210 * stamina, 4, running ? "#ff8752" : "#ade6cd");
+    } else {
+      rect(25, 417, 125, 5, "#182729");
+      rect(25, 417, 125 * stamina, 5, running ? "#ff8752" : "#ade6cd");
+      if (running) {
+        g.fillStyle = "#ffae73";
+        g.font = "13px sans-serif";
+        g.textAlign = "left";
+        g.fillText(L("ШУМ"), 25, 407);
+      }
     }
     msg.textContent = hidden
       ? seen
@@ -1716,7 +1770,9 @@ export function startGame(world, assets) {
       msg.textContent = "W / S";
     }
     hud.textContent = L(hud.textContent);
-    msg.textContent = L(shortcuts(msg.textContent));
+    msg.textContent = L(
+      pref.touch ? mobileHints(msg.textContent) : shortcuts(msg.textContent),
+    );
     if (mode == "caught" && seen) {
       abduction();
       return;
@@ -1765,8 +1821,11 @@ export function startGame(world, assets) {
     if (["play", "note", "pad", "caught"].includes(mode)) view();
     requestAnimationFrame(frame);
   }
+  const coarse = !!globalThis.matchMedia?.("(pointer: coarse)").matches;
   const defaults = {
-    quality: 2,
+    // Phones and tablets: primary pointer is a finger. Touch laptops keep the mouse.
+    touch: coarse,
+    quality: coarse ? 4 : 2,
     light: 100,
     sense: 100,
     turn: 100,
@@ -1779,7 +1838,34 @@ export function startGame(world, assets) {
   try {
     Object.assign(pref, JSON.parse(localStorage.getItem("nine.ui.v1") || "{}"));
   } catch {}
+  const touch = attachTouch(
+    by("touch"),
+    (action) => {
+      dispatch(action, { code: action, key: action, touch: true });
+      syncTouch();
+    },
+    aimDelta,
+  );
+  function syncTouch() {
+    touch?.sync({
+      mode,
+      enabled: pref.touch,
+      lang,
+      L,
+      labels,
+      low,
+      hidden,
+      gear,
+      hand,
+      target,
+      code,
+      input,
+    });
+  }
   function applyPrefs() {
+    document.body?.classList.toggle("mobile", pref.touch);
+    if (pref.touch) document.exitPointerLock?.();
+    syncTouch();
     document.getElementById("world").style.filter = c.style.filter =
       "brightness(" + pref.light + "%)";
     try {
@@ -1849,8 +1935,22 @@ export function startGame(world, assets) {
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) onLeave();
   });
+  function landscape() {
+    // Best effort: fullscreen and orientation lock need a user gesture and are missing on iPhone.
+    const root = document.documentElement;
+    if (!pref.touch || document.fullscreenElement || !root.requestFullscreen)
+      return;
+    try {
+      root
+        .requestFullscreen({ navigationUI: "hide" })
+        .then(() => screen.orientation?.lock?.("landscape"))
+        .catch(() => {});
+    } catch {}
+  }
   function resume(screen = "play") {
     mode = screen;
+    landscape();
+    syncTouch();
     cover.style.display = "none";
     cover.innerHTML = "";
     held = {};
@@ -2026,6 +2126,14 @@ export function startGame(world, assets) {
     else home();
   }
   function helpScreen() {
+    if (pref.touch) {
+      panel(
+        "Керування",
+        '<article>◉　← Рух　 •　 Огляд → ☝<br>⊙ Дія　 •　 Двері　 •　 Ⅱ Пауза<br>🔦 Ліхтарик　 •　 🔨 Молоток<br>🔑↓ Кинути ключ　 •　 🔓 Відмички → Двері<br>Біг / Присідання　↔　● / ○</article><button id="back">Назад</button>',
+      );
+      by("back").onclick = home;
+      return;
+    }
     bindingsPage();
     by("back").onclick = () => {
       waitingKey = null;
@@ -2058,7 +2166,13 @@ export function startGame(world, assets) {
         game +
         '">Гра</button><button id="lng">🌐 Мова</button></nav><article>' +
         (game
-          ? slider("sense", "Чутливість миші", 20, 250) +
+          ? '<label><input id="touchToggle" type="checkbox"> Сенсорне керування</label>' +
+            slider(
+              "sense",
+              pref.touch ? "Чутливість огляду" : "Чутливість миші",
+              20,
+              250,
+            ) +
             slider("volume", "Гучність", 0, 100) +
             '<label><input id="flip" type="checkbox"> Інвертувати рух миші по вертикалі</label>'
           : '<label>Деталізація стін <select id="quality"><option value="4">Низька</option><option value="2">Середня</option><option value="1">Висока</option></select></label>' +
@@ -2078,6 +2192,12 @@ export function startGame(world, assets) {
       settings(game);
     };
     if (game) {
+      by("touchToggle").checked = pref.touch;
+      by("touchToggle").onchange = (e) => {
+        pref.touch = e.target.checked;
+        applyPrefs();
+        settings(true);
+      };
       by("flip").checked = pref.invert;
       by("flip").onchange = (e) => {
         pref.invert = e.target.checked;

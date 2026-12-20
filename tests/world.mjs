@@ -399,3 +399,48 @@ assert.equal(state().mode, "pause");
 nodes.start.onclick();
 assert.equal(state().mode, "play");
 console.log("Crouch and pause PASS");
+
+// Validate both rendering passes with real Three transforms.
+const passes = [];
+const renderer = {
+  autoClear: true,
+  shadowMap: {},
+  setSize() {},
+  clearDepth() {
+    passes.push("depth");
+  },
+  render(scene, camera) {
+    scene.updateMatrixWorld(true);
+    camera.updateMatrixWorld(true);
+    const meshes = [];
+    scene.traverseVisible((o) => {
+      if (o.isMesh) {
+        assert(o.matrixWorld.elements.every(Number.isFinite));
+        meshes.push(o);
+      }
+    });
+    passes.push(meshes);
+  },
+};
+const stage = createWorld(nodes.world, renderer);
+const sample = {
+  ...state(),
+  mode: "play",
+  hidden: null,
+  motion: null,
+  hand: null,
+  time: 1,
+};
+stage.draw(sample);
+assert.equal(passes[1], "depth");
+assert.equal(renderer.autoClear, true);
+const empty = passes[2].length;
+stage.draw({ ...sample, hand: "#36baff", time: 1.2 });
+assert.equal(passes[5].length, empty + 4);
+stage.attack(0.2, 0, 0, 0);
+const pose = passes.at(-1).map((m) => m.matrixWorld.clone());
+stage.attack(0.9, 1, 1, 1);
+assert(
+  passes.at(-1).filter((m, i) => !pose[i].equals(m.matrixWorld)).length > 15,
+);
+console.log("Animated hand, key, attack and renderer state PASS");

@@ -113,6 +113,8 @@ export function startGame(world, assets) {
     m.y = 1.5;
     m.a = 1.57;
     m.stride = 0;
+    m.pushAt = undefined;
+    m.tracking = false;
     ttl = 0;
     sound(115, 210, 0.35);
   }
@@ -583,43 +585,6 @@ export function startGame(world, assets) {
       }
     }
   }
-  function drawHand() {
-    const q = motion;
-    if (!q || q.kind == "out") return showGrip();
-    let reach = progress(q.t, 0, 0.42) * (1 - progress(q.t, 0.48, 1));
-    let x = 400,
-      y = 225;
-    if (q.kind == "door") {
-      let o = q.obj,
-        dx = o.cx + 0.34 * o.u - X,
-        dy = o.cy + 0.34 * o.v - Y,
-        d = Math.max(0.15, dx * C(A) + dy * S(A));
-      x = Math.max(
-        140,
-        Math.min(670, 400 + (455 * (dy * C(A) - dx * S(A))) / d),
-      );
-      y = Math.max(80, Math.min(365, 225 + pitch + (low ? -105 : 0) / d));
-    }
-    if (q.kind == "drawer") y += 54 * q.obj.slide;
-    let color = q.kind == "grab" ? hand : q.kind == "unlock" ? q.start : null;
-    let scale = 0.96 - 0.29 * reach;
-    modelGrip(color, 0.22 - 0.6 * reach, -0.04 - 0.18 * reach);
-    let px = (492 + (hand ? 0 : 14)) * (1 - reach) + (x - 139 * scale) * reach;
-    let py =
-      (224 + (hand ? 0 : 89) + pitch * 0.065) * (1 - reach) +
-      (y - 92 * scale) * reach;
-    g.save();
-    g.strokeStyle = "#243338";
-    g.lineCap = "round";
-    g.lineWidth = 86 * scale;
-    g.beginPath();
-    g.moveTo(px + 304 * scale, py + 230 * scale);
-    g.lineTo(802, 520);
-    g.stroke();
-    g.drawImage(gripCanvas, px, py, 360 * scale, 280 * scale);
-    g.restore();
-    gripColor = "refresh";
-  }
   function exitOverlay() {
     let p = motion.t,
       k = progress(p, 0.23, 0.95);
@@ -714,6 +679,7 @@ export function startGame(world, assets) {
     }
     if (time < 4 || flight(X, Y)) return;
     let chase = hidden ? seen : sees();
+    m.tracking = chase;
     if (chase) {
       goal = [X, Y];
       heard = false;
@@ -754,6 +720,7 @@ export function startGame(world, assets) {
           pathTimer = 0;
         } else if (door?.shut) {
           away(door, m.x, m.y);
+          m.pushAt = time;
           door.shut = false;
           sound(115, 40, 0.35);
           pathTimer = 0;
@@ -1158,274 +1125,6 @@ export function startGame(world, assets) {
     );
   }
   document.addEventListener("mousemove", mouseLook);
-  const gripCanvas = document.createElement("canvas"),
-    gw = 360,
-    gh = 280;
-  gripCanvas.width = gw;
-  gripCanvas.height = gh;
-  const gripCtx = gripCanvas.getContext("2d"),
-    gripImage = gripCtx.createImageData(gw, gh),
-    depthGrip = new Float32Array(gw * gh);
-  let gripTime = 0,
-    gripColor = "",
-    strideGrip = 0,
-    tiltGrip = 0;
-  function modelGrip(color, yaw, roll) {
-    let pixels = gripImage.data;
-    pixels.fill(0);
-    depthGrip.fill(-999);
-    let cy = C(yaw),
-      sy = S(yaw),
-      cr = C(roll),
-      sr = S(roll);
-    const metal = [1, 3, 5].map((i) =>
-      parseInt((color || "#cccaaa").slice(i, i + 2), 16),
-    );
-    function vertex(x, y, z, nx, ny, nz) {
-      x -= 168;
-      y -= 120;
-      let u = x * cy + z * sy,
-        v = z * cy - x * sy,
-        k = 690 / (690 - v);
-      let a = nx * cy + nz * sy,
-        b = nz * cy - nx * sy;
-      let diffuse = Math.max(0, -0.46 * a - 0.71 * ny + 0.53 * b);
-      return [
-        168 + (u * cr - y * sr) * k,
-        120 + (u * sr + y * cr) * k,
-        v,
-        0.32 + 0.77 * diffuse + 0.09 * Math.max(0, a),
-        Math.pow(Math.max(0, -0.27 * a - 0.4 * ny + 0.875 * b), 24),
-      ];
-    }
-    function tri3(a, b, c, col) {
-      let x0 = Math.max(0, Math.floor(Math.min(a[0], b[0], c[0]))),
-        x1 = Math.min(gw - 1, Math.ceil(Math.max(a[0], b[0], c[0]))),
-        y0 = Math.max(0, Math.floor(Math.min(a[1], b[1], c[1]))),
-        y1 = Math.min(gh - 1, Math.ceil(Math.max(a[1], b[1], c[1])));
-      let bx = b[0] - a[0],
-        by = b[1] - a[1],
-        cx = c[0] - a[0],
-        dy = c[1] - a[1],
-        den = bx * dy - cx * by;
-      if (Math.abs(den) < 0.001) return;
-      for (let y = y0; y <= y1; y++)
-        for (let x = x0; x <= x1; x++) {
-          let u = ((x - a[0]) * dy - (y - a[1]) * cx) / den,
-            v = ((y - a[1]) * bx - (x - a[0]) * by) / den,
-            w = 1 - u - v;
-          if (u < -0.00001 || v < -0.00001 || w < -0.00001) continue;
-          let j = y * gw + x,
-            d = w * a[2] + u * b[2] + v * c[2];
-          if (d <= depthGrip[j]) continue;
-          depthGrip[j] = d;
-          let l =
-              (w * a[3] + u * b[3] + v * c[3]) *
-              (0.98 + 0.04 * (((j * 137) % 89) / 89)),
-            spec =
-              (w * a[4] + u * b[4] + v * c[4]) * (col === metal ? 175 : 13);
-          for (let t = 0; t < 3; t++) pixels[4 * j + t] = col[t] * l + spec;
-          pixels[4 * j + 3] = 255;
-        }
-    }
-    function loft(rows, col) {
-      let prev;
-      for (let ring of rows) {
-        if (prev)
-          for (let i = 1; i < ring.length; i++) {
-            tri3(prev[i - 1], prev[i], ring[i], col);
-            tri3(prev[i - 1], ring[i], ring[i - 1], col);
-          }
-        prev = ring;
-      }
-    }
-    function sweep(path, col) {
-      let rows = [];
-      for (let i = 0; i < path.length; i++) {
-        let [x, y, z, r, h = r] = path[i],
-          a = path[Math.max(0, i - 1)],
-          b = path[Math.min(i + 1, path.length - 1)];
-        let t = Math.atan2(b[1] - a[1], b[0] - a[0]),
-          dr = Math.atan2(a[3] - b[3], D(b[1] - a[1], b[0] - a[0])),
-          row = [];
-        for (let j = 0; j <= 16; j++) {
-          let p = (j * Math.PI) / 8,
-            ux = -S(t) * C(p),
-            uy = C(t) * C(p);
-          row.push(
-            vertex(
-              x + r * ux,
-              y + r * uy,
-              z + h * S(p),
-              ux * C(dr) + C(t) * S(dr),
-              uy * C(dr) + S(t) * S(dr),
-              S(p) * C(dr),
-            ),
-          );
-        }
-        rows.push(row);
-      }
-      loft(rows, col);
-    }
-    let skin = [193, 126, 91],
-      pink = [202, 133, 103],
-      nail = [227, 167, 143],
-      coat = [42, 56, 61];
-    sweep(
-      [
-        [185, 110, -12, 1],
-        [190, 114, -12, 29, 18],
-        [208, 124, -9, 48, 31],
-        [228, 146, -6, 51, 34],
-        [255, 168, -3, 44, 33],
-        [275, 189, 0, 37, 32],
-        [322, 235, 5, 43, 37],
-      ],
-      skin,
-    );
-    sweep(
-      [
-        [269, 186, 0, 41, 38],
-        [274, 191, 0, 49, 42],
-        [291, 208, 2, 49, 43],
-        [296, 213, 3, 46, 41],
-        [305, 222, 4, 54, 46],
-        [380, 297, 7, 67, 60],
-      ],
-      coat,
-    );
-    for (let j = 0; j < 4; j++)
-      sweep(
-        [
-          [275 + 5 * j, 192 + 5 * j, 2, 49.5, 43.5],
-          [277 + 5 * j, 194 + 5 * j, 2, 50, 44],
-        ],
-        [68, 80, 81],
-      );
-    for (let i = 2; i >= 0; i--) {
-      let x = 159 + i * 17,
-        y = 121 + i * 21,
-        r = 14 - i;
-      sweep(
-        [
-          [x + 58, y + 10, -15, 17],
-          [x + 29, y - 4, -23, r + 2],
-          [x + 6, y - 2, -20, r],
-          [x - 8, y + 7, -9, r + 1],
-          [x - 9, y + 19, 3, r],
-          [x + 1, y + 26, 12, r - 1],
-          [x + 17, y + 24, 14, r - 2],
-          [x + 24, y + 22, 14, 7],
-          [x + 27, y + 21, 13, 1],
-        ],
-        pink,
-      );
-      sweep(
-        [
-          [x + 5, y + 26, 24, 1, 1],
-          [x + 9, y + 25, 25, 6, 1],
-          [x + 18, y + 23, 24, 6, 1],
-          [x + 20, y + 22, 23, 1, 1],
-        ],
-        nail,
-      );
-    }
-    sweep(
-      [
-        [219, 111, -11, 25],
-        [197, 90, -19, 20],
-        [173, 78, -22, 16],
-        [148, 75, -19, 15],
-        [128, 81, -17, 13],
-        [117, 91, -12, 12],
-        [115, 98, -9, 8],
-        [116, 102, -8, 1],
-      ],
-      pink,
-    );
-    if (color) {
-      let ring = [];
-      for (let j = 0; j <= 48; j++) {
-        let t = (j * Math.PI) / 24;
-        ring.push([127 + 26 * C(t), 98 + 26 * S(t), 0, 5.5]);
-      }
-      sweep(ring, metal);
-      sweep(
-        [
-          [106, 84, 0, 7, 4],
-          [97, 78, 0, 7, 4],
-          [27, 29, 0, 6, 4],
-          [23, 26, 0, 3, 2],
-        ],
-        metal,
-      );
-      for (let i of [0, 1])
-        sweep(
-          [
-            [32 + i * 17, 34 + i * 12, 0, 6, 4],
-            [20 + i * 17, 52 + i * 12, 0, 6, 4],
-            [19 + i * 17, 54 + i * 12, 0, 4, 3],
-          ],
-          metal,
-        );
-    }
-    sweep(
-      [
-        [244, 160, 6, 30, 24],
-        [226, 146, 14, 35, 27],
-        [206, 130, 21, 30, 24],
-        [185, 117, 24, 22, 18],
-        [168, 105, 22, 18, 16],
-        [151, 94, 19, 17, 15],
-        [136, 88, 17, 15, 14],
-        [125, 87, 16, 10, 10],
-        [121, 88, 15, 1],
-      ],
-      skin,
-    );
-    sweep(
-      [
-        [125, 87, 26, 1, 1],
-        [130, 88, 29, 8, 2],
-        [141, 92, 32, 10, 2],
-        [150, 96, 33, 8, 2],
-        [153, 98, 33, 2, 1],
-      ],
-      nail,
-    );
-    gripCtx.putImageData(gripImage, 0, 0);
-  }
-  function showGrip() {
-    let moving = held.KeyW || held.KeyS || held.KeyA || held.KeyD,
-      dt = Math.min(0.07, time - gripTime);
-    if (dt < 0 || dt >= 0.032 || gripColor !== hand) {
-      gripTime = time;
-      gripColor = hand;
-      if (moving) strideGrip += Math.max(0, dt) * (running ? 12 : 7);
-      tiltGrip += ((moving ? 0.15 * S(strideGrip) : 0) - tiltGrip) * 0.25;
-      modelGrip(
-        hand,
-        0.18 + 0.48 * armTurn + tiltGrip + 0.08 * S(time * 1.6),
-        -0.08 +
-          0.22 * armTurn +
-          tiltGrip * 0.38 +
-          0.04 * S(time * 1.4) +
-          pitch * 0.0007,
-      );
-    }
-    g.drawImage(
-      gripCanvas,
-      492 + tiltGrip * 37 + armTurn * 52 + (hand ? 0 : 14),
-      224 +
-        (hand ? 0 : 89) +
-        pitch * 0.065 +
-        S(time * 2) * 2 +
-        Math.abs(tiltGrip) * 50,
-      340,
-      265,
-    );
-  }
-
   function cat() {
     if (frames[0].naturalWidth) g.drawImage(frames[0], -35, -50, 70, 100);
   }
@@ -1506,38 +1205,41 @@ export function startGame(world, assets) {
     g.save();
     g.translate(400 + pull * 9 * S(39 * t), 225 + 15 * S(6 * t) * pull);
     g.rotate(-0.08 * pull + 0.04 * bite);
-    rect(-520, -320, 1040, 640, "#110f13");
-    let size = 5.1 + 3.8 * pull + 23 * bite;
-    g.save();
-    g.translate(0, size * (30 - 7 * bite) - 52 + 46 * pull);
-    g.scale(size, size);
-    cat();
-    g.restore();
-    for (let j of [-1, 1]) {
+    if (world.attack) world.attack(t, grab, pull, bite);
+    else {
+      rect(-520, -320, 1040, 640, "#110f13");
+      let size = 5.1 + 3.8 * pull + 23 * bite;
       g.save();
-      g.scale(j, 1);
-      let x = 108 + 112 * grab - 84 * pull,
-        y = 91 + 83 * grab + 69 * pull;
-      g.strokeStyle = "#322b2a";
-      g.lineCap = "round";
-      g.lineWidth = 28 + grab * 57;
-      g.beginPath();
-      g.moveTo(70, 62);
-      g.lineTo(x + 55, y - 24);
-      g.lineTo(x, y);
-      g.stroke();
-      g.translate(x, y);
-      g.scale(1 + grab * 2, 1 + grab * 2);
-      oval(0, 0, 20, 23, "#655049");
-      for (let f = 0; f < 4; f++) {
+      g.translate(0, size * (30 - 7 * bite) - 52 + 46 * pull);
+      g.scale(size, size);
+      cat();
+      g.restore();
+      for (let j of [-1, 1]) {
         g.save();
-        g.translate(-8, -15 + f * 10);
-        g.rotate(0.38 - 0.19 * f - 0.8 * pull);
-        oval(-16, 0, 21, 5, "#937568");
-        tri(-33, -4, -33, 4, -47, 5, "#d7c6a9");
+        g.scale(j, 1);
+        let x = 108 + 112 * grab - 84 * pull,
+          y = 91 + 83 * grab + 69 * pull;
+        g.strokeStyle = "#322b2a";
+        g.lineCap = "round";
+        g.lineWidth = 28 + grab * 57;
+        g.beginPath();
+        g.moveTo(70, 62);
+        g.lineTo(x + 55, y - 24);
+        g.lineTo(x, y);
+        g.stroke();
+        g.translate(x, y);
+        g.scale(1 + grab * 2, 1 + grab * 2);
+        oval(0, 0, 20, 23, "#655049");
+        for (let f = 0; f < 4; f++) {
+          g.save();
+          g.translate(-8, -15 + f * 10);
+          g.rotate(0.38 - 0.19 * f - 0.8 * pull);
+          oval(-16, 0, 21, 5, "#937568");
+          tri(-33, -4, -33, 4, -47, 5, "#d7c6a9");
+          g.restore();
+        }
         g.restore();
       }
-      g.restore();
     }
     for (let j of [-1, 1]) {
       g.save();
@@ -1575,6 +1277,10 @@ export function startGame(world, assets) {
     entry = null;
   function state() {
     return {
+      hand,
+      armTurn,
+      running,
+      held,
       X,
       Y,
       A,
@@ -1712,7 +1418,7 @@ export function startGame(world, assets) {
     g.clearRect(0, 0, 800, 450);
     world.draw(state());
     target = pick();
-    if (hidden && entry) lockerOverlay();
+    if (hidden && entry && mode !== "caught") lockerOverlay();
     hud.textContent =
       (level ? "Ⅱ　" : "Ⅰ　") +
       rooms[Math.floor(Y / 4) * 3 + (X < 5 ? 0 : X < 11 ? 1 : 2)] +
@@ -1764,7 +1470,6 @@ export function startGame(world, assets) {
               : "Зачинити");
       if (low) hud.textContent += " • Присідання";
       if (motion?.kind == "escape") exitOverlay();
-      drawHand();
     }
     if (mode == "pad" || mode == "note") {
       rect(0, 0, 800, 450, "#04080cdd");
@@ -1793,6 +1498,11 @@ export function startGame(world, assets) {
     }
     if (mode == "caught") {
       msg.textContent = seen ? "Він витягнув тебе з шафки!" : "";
+      if (world.attack) {
+        const lunge = progress(scare, 0, 0.24);
+        world.attack(scare, lunge, lunge, 0.65 * lunge);
+        return;
+      }
       rect(0, 0, 800, 450, "#380712");
       g.save();
       let s = 5 + Math.min(1, scare * 5) * 8;

@@ -1,3 +1,12 @@
+import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
+import { oval, fiber } from "./model.js";
+const profiles = new Map();
+const bronze = new T.MeshStandardMaterial({
+  color: 0xd9a969,
+  metalness: 0.49,
+  roughness: 0.35,
+});
+const linen = fiber(0x567b79, 0.003);
 import * as T from "three";
 import { H } from "./house.js";
 const brass = 0xd9a969,
@@ -8,6 +17,15 @@ export function props(scene, s, k) {
     events = [],
     keys = new Map(),
     ring = new T.TorusGeometry(0.064, 0.017, 8, 24);
+  function bevel(parent, m, x, y, z, w, h, d, target, r = 0.009) {
+    const id = [w, h, d, r].join("/");
+    if (!profiles.has(id))
+      profiles.set(id, new RoundedBoxGeometry(w, h, d, 1, r));
+    const b = box(parent, m === brass ? bronze : m, x, y, z, w, h, d, target);
+    b.geometry = profiles.get(id);
+    b.scale.setScalar(1);
+    return b;
+  }
   function key(o, base) {
     const p = group(base),
       metal = new T.MeshStandardMaterial({
@@ -41,6 +59,33 @@ export function props(scene, s, k) {
     box(leaf, paint, 0, 0.477, 0, 0.704, 0.94, 0.024);
     for (let j = 0; j < 5; j++)
       box(leaf, ink, 0, 0.68 + j * 0.03, 0.016, 0.41, 0.014, 0.013);
+    for (const j of [-1, 1]) {
+      bevel(leaf, 0x456566, j * 0.318, 0.47, 0.014, 0.024, 0.9, 0.015);
+      bevel(leaf, 0x456566, 0, 0.47 + j * 0.431, 0.014, 0.63, 0.024, 0.015);
+      for (const f of [-1, 1])
+        oval(
+          leaf,
+          bronze,
+          j * 0.318,
+          0.47 + f * 0.43,
+          0.025,
+          0.009,
+          0.009,
+          0.004,
+        );
+      bevel(leaf, 0x273c3e, -0.35, 0.47 + j * 0.28, 0.016, 0.026, 0.13, 0.035);
+    }
+    for (let i = 0; i < 5; i++)
+      bevel(
+        leaf,
+        0x467273,
+        0,
+        0.69 + i * 0.03,
+        0.026,
+        0.432,
+        0.014,
+        0.029,
+      ).rotation.x = 0.46;
     const label = box(
       leaf,
       sign(s.L("Шафа")),
@@ -52,9 +97,9 @@ export function props(scene, s, k) {
       0.008,
     );
     box(leaf, ink, 0.218, 0.476, 0.026, 0.084, 0.195, 0.026);
-    box(leaf, brass, 0.218, 0.476, 0.064, 0.043, 0.15, 0.043, o);
+    bevel(leaf, brass, 0.218, 0.476, 0.064, 0.043, 0.15, 0.043, o);
     for (let j of [-1, 1])
-      box(leaf, brass, 0.218, 0.476 + j * 0.07, 0.047, 0.043, 0.026, 0.06, o);
+      bevel(leaf, brass, 0.218, 0.476 + j * 0.07, 0.047, 0.043, 0.026, 0.06, o);
     events.push((st) => {
       label.material = sign(st.L("Шафа"));
       let a = 0;
@@ -76,21 +121,54 @@ export function props(scene, s, k) {
       bed = o.name === "Ліжко";
     let tray;
     if (bath) {
-      box(p, 0x69787c, 0, 0.112, 0, 0.78, 0.224, 0.58);
+      bevel(p, 0x69787c, 0, 0.112, 0, 0.78, 0.224, 0.58);
       for (let j of [-1, 1]) {
-        box(p, 0xc0cfcb, 0, 0.24, 0.286 * j, 0.86, 0.06, 0.068);
-        box(p, 0xc0cfcb, 0.396 * j, 0.24, 0, 0.068, 0.06, 0.56);
+        bevel(p, 0xc0cfcb, 0, 0.24, 0.286 * j, 0.86, 0.06, 0.068);
+        bevel(p, 0xc0cfcb, 0.396 * j, 0.24, 0, 0.068, 0.06, 0.56);
       }
-      box(p, brass, -0.31, 0.31, -0.26, 0.033, 0.15, 0.033);
+      bevel(p, 0xb8c3bf, 0, 0.219, 0, 0.72, 0.012, 0.51);
+      for (const f of [-1, 1]) {
+        oval(p, bronze, -0.31 + f * 0.064, 0.281, -0.26, 0.025, 0.029, 0.025);
+        bevel(p, brass, -0.31 + f * 0.064, 0.314, -0.26, 0.067, 0.014, 0.014);
+      }
+      bevel(p, brass, -0.31, 0.362, -0.13, 0.032, 0.05, 0.033);
+      bevel(p, brass, -0.31, 0.31, -0.26, 0.033, 0.15, 0.033);
       box(p, brass, -0.31, 0.38, -0.2, 0.033, 0.03, 0.15);
     } else if (bed) {
-      box(p, wood, 0, 0.068, 0, 0.86, 0.136, 0.64);
-      box(p, 0x607b7a, 0, 0.177, 0, 0.84, 0.082, 0.64);
-      box(p, 0xc3b9a2, 0, 0.247, -0.186, 0.54, 0.07, 0.195);
-      box(p, wood, 0, 0.19, -0.306, 0.86, 0.38, 0.034);
+      bevel(p, wood, 0, 0.094, 0, 0.86, 0.084, 0.64);
+      bevel(p, 0xaca694, 0, 0.177, 0, 0.84, 0.082, 0.64, null, 0.032);
+      bevel(p, wood, 0, 0.19, -0.306, 0.86, 0.38, 0.034);
+      bevel(p, wood, 0, 0.387, -0.306, 0.886, 0.027, 0.059);
+      for (const f of [-1, 1]) {
+        bevel(
+          p,
+          0xc3b9a2,
+          0.178 * f,
+          0.247,
+          -0.186,
+          0.335,
+          0.072,
+          0.191,
+          null,
+          0.035,
+        ).rotation.y = f * 0.043;
+        for (const z of [-0.27, 0.27])
+          bevel(p, wood, f * 0.383, 0.036, z, 0.058, 0.072, 0.058);
+      }
+      bevel(p, linen, 0, 0.242, 0.118, 0.854, 0.056, 0.403, null, 0.027);
+      bevel(p, linen, 0, 0.263, -0.053, 0.86, 0.042, 0.083, null, 0.019);
+      for (const z of [0.21, 0.235])
+        bevel(p, 0x9aa697, 0, 0.27, z, 0.835, 0.003, 0.009);
     } else {
-      box(p, wood, 0, 0.127, -0.017, 0.85, 0.25, 0.59);
-      box(p, 0x976441, 0, 0.26, 0, 0.86, 0.02, 0.64);
+      for (const x of [-0.38, 0.38]) {
+        for (const z of [-0.26, 0.26])
+          oval(p, wood, x, 0.035, z, 0.039, 0.037, 0.039);
+        bevel(p, wood, x, 0.143, -0.016, 0.087, 0.211, 0.58);
+      }
+      bevel(p, wood, 0, 0.135, -0.017, 0.76, 0.192, 0.59);
+      bevel(p, wood, 0, 0.049, 0, 0.847, 0.033, 0.617);
+      bevel(p, 0x976441, 0, 0.255, 0, 0.86, 0.03, 0.64);
+      bevel(p, 0x503122, 0, 0.235, 0, 0.851, 0.014, 0.616);
       if (isDrawer) {
         box(p, ink, 0, 0.146, 0.29, 0.8, 0.197, 0.032);
         tray = group(p);
@@ -98,20 +176,48 @@ export function props(scene, s, k) {
         for (let j of [-1, 1])
           box(tray, wood, 0.37 * j, 0.151, 0.185, 0.024, 0.135, 0.26);
         box(tray, wood, 0, 0.157, 0.316, 0.79, 0.162, 0.024);
-        box(tray, brass, 0, 0.157, 0.35, 0.23, 0.043, 0.046, o);
+        bevel(tray, 0x76462b, 0, 0.157, 0.329, 0.721, 0.112, 0.014);
+        for (const f of [-1, 1]) {
+          oval(tray, bronze, 0.097 * f, 0.157, 0.338, 0.031, 0.033, 0.009);
+          oval(
+            tray,
+            bronze,
+            0.097 * f,
+            0.157,
+            0.345,
+            0.013,
+            0.013,
+            0.017,
+          ).userData.target = o;
+        }
+        bevel(tray, brass, 0, 0.157, 0.35, 0.23, 0.043, 0.046, o);
         events.push(() => (tray.position.z = (o.slide || 0) * 0.26));
       } else {
-        for (let j = 0; j < 5; j++)
-          box(
+        for (let i = 0; i < 5; i++) {
+          const h = 0.085 + 0.02 * (i % 3);
+          bevel(
             p,
-            j % 2 ? 0x8c4231 : 0x365957,
+            0xc9b78c,
+            0.285,
+            0.27 + h / 2,
+            -0.21 + i * 0.083,
+            0.17,
+            h - 0.008,
+            0.066,
+          );
+          for (const y of [0.29, 0.333])
+            box(p, brass, 0.397, y, -0.21 + i * 0.083, 0.004, 0.006, 0.075);
+          bevel(
+            p,
+            i % 2 ? 0x8c4231 : 0x365957,
             0.3,
-            0.31,
-            -0.21 + j * 0.083,
+            0.27 + h / 2,
+            -0.21 + i * 0.083,
             0.19,
-            0.085,
+            h,
             0.075,
           );
+        }
       }
     }
     if (o.color) {
@@ -200,18 +306,28 @@ export function props(scene, s, k) {
     s.doors.forEach((o, j) => {
       const leaf = group(root);
       box(leaf, wood, 0, 0.49, 0, 0.966, 0.98, 0.08);
-      const plates = [];
+      const plates = [],
+        levers = [];
       for (let f of [-1, 1]) {
         for (let y of [0.23, 0.76])
           box(leaf, 0x543321, 0, y, 0.045 * f, 0.758, 0.34, 0.019);
-        box(leaf, brass, 0.298, 0.49, 0.078 * f, 0.152, 0.036, 0.05);
+        for (const y of [0.23, 0.76]) {
+          bevel(leaf, wood, 0, y, 0.054 * f, 0.69, 0.279, 0.014);
+          bevel(leaf, 0x633f2c, 0, y, 0.061 * f, 0.63, 0.223, 0.013);
+          bevel(leaf, bronze, -0.469, y, 0, 0.026, 0.112, 0.093);
+        }
+        bevel(leaf, 0x392724, 0.36, 0.465, 0.05 * f, 0.08, 0.173, 0.024);
+        oval(leaf, bronze, 0.36, 0.49, 0.068 * f, 0.03, 0.03, 0.023);
+        const pivot = group(leaf, 0.36, 0.49, 0.086 * f);
+        bevel(pivot, brass, -0.062, 0, 0, 0.152, 0.026, 0.032);
+        levers.push(pivot);
         plates.push(
           box(
             leaf,
             sign(s.L("Кабінет")),
             0,
             0.75,
-            0.062 * f,
+            0.075 * f,
             0.61,
             0.138,
             0.011,
@@ -243,6 +359,10 @@ export function props(scene, s, k) {
           current.y + (h ? 0.5 : 0.045) + 0.472 * w,
         );
         leaf.rotation.y = -Math.atan2(w, u);
+        for (const lever of levers)
+          lever.rotation.z =
+            0.42 *
+            Math.sin(Math.PI * Math.min(1, 2 * (v.shut ? 1 - v.f : v.f)));
         for (const plate of plates) {
           plate.visible = v.locked;
           plate.material = sign(st.L("Кабінет"));

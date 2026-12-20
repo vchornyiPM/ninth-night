@@ -1,3 +1,4 @@
+import { handModel } from "./hand.js";
 import * as T from "three";
 import { kit } from "./kit.js";
 import { house, H } from "./house.js";
@@ -15,7 +16,8 @@ export function createWorld(
     camera = new T.PerspectiveCamera(69, 1, 0.012, 32),
     ray = new T.Raycaster();
   const k = kit(),
-    cat = creature(k);
+    cat = creature(k),
+    hand = handModel(k);
   scene.background = new T.Color(0x0c1820);
   scene.fog = new T.FogExp2(0x0a141b, 0.158);
   scene.add(camera, cat.root, new T.HemisphereLight(0xc0dcff, 0xd2997d, 1.05));
@@ -73,7 +75,13 @@ export function createWorld(
     camera.rotation.set(s.pitch / 465, -s.A - Math.PI / 2, 0, "YXZ");
     cat.root.position.set(s.m.x, s.level * H, s.m.y);
     cat.root.rotation.y = Math.PI / 2 - s.m.a;
-    cat.pose(s.m.phase || 0, s.m.stride || 0, s.time);
+    cat.pose(
+      s.m.phase || 0,
+      s.m.stride || 0,
+      s.time,
+      s.m.tracking ? Math.atan2(s.Y - s.m.y, s.X - s.m.x) - s.m.a : null,
+      s.m.pushAt,
+    );
     for (const p of centers) p.y = 0.906 + H * s.level;
     centers.sort(
       (a, b) =>
@@ -82,6 +90,32 @@ export function createWorld(
     );
     bulbs.forEach((b, i) => b.position.copy(centers[i]));
     scene.updateMatrixWorld(true);
+  }
+  let closeUp;
+  function attack(t, grab, pull, bite) {
+    if (!closeUp) {
+      const stage = new T.Scene(),
+        lens = new T.PerspectiveCamera(54, 1, 0.01, 2);
+      const beast = creature(k),
+        rim = new T.DirectionalLight(0xff3526, 4);
+      rim.position.set(1, 1, -1);
+      const fill = new T.DirectionalLight(0xffd6ab, 1.9);
+      fill.position.set(-1, 0.45, 1);
+      stage.background = new T.Color(0x270713);
+      stage.add(beast.root, rim, fill, new T.AmbientLight(0xff9985, 0.67));
+      closeUp = { stage, lens, beast };
+    }
+    const { stage, lens, beast } = closeUp;
+    lens.aspect = camera.aspect;
+    lens.updateProjectionMatrix();
+    lens.position.set(
+      0.007 * Math.sin(t * 63),
+      0.64 + 0.085 * pull - 0.048 * bite,
+      0.93 - 0.41 * pull - 0.207 * bite,
+    );
+    lens.rotation.z = 0.034 * Math.sin(t * 28);
+    beast.pose(0, 0, t, null, -10, { grab, bite });
+    renderer.render(stage, lens);
   }
   function pick(s) {
     sync(s);
@@ -102,7 +136,19 @@ export function createWorld(
     draw(s) {
       sync(s);
       renderer.render(scene, camera);
+      if (s.mode === "play" && !s.hidden) {
+        hand.pose(s, camera.aspect, camera);
+        const clear = renderer.autoClear;
+        renderer.autoClear = false;
+        try {
+          renderer.clearDepth?.();
+          renderer.render(hand.scene, hand.camera);
+        } finally {
+          renderer.autoClear = clear;
+        }
+      }
     },
+    attack,
     pick,
     scene,
     camera,

@@ -29,13 +29,14 @@ public class MainActivity extends Activity {
     s.setJavaScriptEnabled(true);
     s.setDomStorageEnabled(true); // localStorage: settings and saves
     s.setMediaPlaybackRequiresUserGesture(false);
-    s.setAllowFileAccess(true);
+    s.setAllowFileAccess(false); // Packaged android_asset URLs remain available.
     web.setWebViewClient(
         new WebViewClient() {
           @Override
           public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
             Uri url = request.getUrl();
-            if ("file".equals(url.getScheme())) return false;
+            if (GAME.equals(url.toString())) return false;
+            if (!"https".equals(url.getScheme())) return true;
             try {
               startActivity(new Intent(Intent.ACTION_VIEW, url));
             } catch (Exception ignored) {
@@ -54,8 +55,10 @@ public class MainActivity extends Activity {
   /** System back acts like Esc: pause in play, back in menus. */
   private void escape() {
     web.evaluateJavascript(
-        "window.onkeydown&&window.onkeydown(new KeyboardEvent('keydown',{code:'Escape',key:'Escape'}))",
-        null);
+        "window.ninthBack ? window.ninthBack() : false",
+        result -> {
+          if ("false".equals(result) && !isFinishing() && !isDestroyed()) finish();
+        });
   }
 
   @Override
@@ -94,7 +97,8 @@ public class MainActivity extends Activity {
 
   @Override
   protected void onPause() {
-    web.onPause(); // page sees visibilitychange and autosaves
+    web.evaluateJavascript("window.ninthSuspend && window.ninthSuspend()", null);
+    web.onPause();
     super.onPause();
   }
 

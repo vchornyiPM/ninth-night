@@ -7,3 +7,6 @@ src/public/
 android/build/
 android/*.jks
 android/keystore.pass
+android/.version-code*
+*.age
+*.agekey

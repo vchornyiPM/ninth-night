@@ -247,8 +247,10 @@
         position:fixed;inset:0;touch-action:none;user-select:none;-webkit-user-select:none;
         -webkit-touch-callout:none;overscroll-behavior:none;
         --l:max(12px,env(safe-area-inset-left));--r:max(12px,env(safe-area-inset-right));
-        --b:max(12px,env(safe-area-inset-bottom));--t:max(8px,env(safe-area-inset-top));
-        --size:clamp(104px,30vmin,150px);
+        --b:calc(max(12px,env(safe-area-inset-bottom)) + var(--lift,0) * clamp(0px,100dvh - 290px,12dvh));--t:max(8px,env(safe-area-inset-top));
+        --factor:min(var(--scale,1),1.3);
+        --size:clamp(92px,calc(clamp(104px,30vmin,150px)*var(--factor)),min(40vw,40dvh));
+        --action:calc(70px * var(--factor));
       }
       #touch[hidden],#touch [hidden],#touch[data-screen="play"] #touchDialog,#touch:not([data-screen="play"]) #playpad{display:none}
       #touch button{
@@ -267,12 +269,15 @@
       #touch #tpause{position:absolute;top:var(--t);left:var(--l);font-size:20px}
       #stride,#tools,#use{position:absolute;display:flex;gap:6px;align-items:center}
       #stride{left:var(--l);bottom:calc(var(--b) + var(--size) + 10px)}
-      #stride button{max-width:96px}
-      #tools{right:var(--r);bottom:calc(var(--b) + 77px)}
+      #touch #stride button,#touch #tools button{min-height:max(44px,calc(46px * var(--factor)));min-width:max(44px,calc(44px * var(--factor)))}
+      #touch #stride button{max-width:min(112px,calc(46vw - 56px));font-size:clamp(12px,calc(13px * var(--factor)),16px)}
+      #touch.leftHand :is(#stick,#stride){left:auto;right:var(--r)}
+      #touch.leftHand :is(#tools,#use){right:auto;left:var(--l);flex-direction:row-reverse}
+      #tools{right:var(--r);bottom:calc(var(--b) + var(--action) + 8px)}
       #touch #tools button{font-size:17px}
       #use{right:var(--r);bottom:var(--b)}
-      #use button{width:68px;min-height:55px}
-      #touch #use [data-action=KeyE]{border-radius:50%;border:2px solid #ffbc83;height:70px}
+      #use button{width:calc(68px * var(--factor));min-height:calc(55px * var(--factor))}
+      #touch #use [data-action=KeyE]{border-radius:50%;border:2px solid #ffbc83;height:var(--action)}
       #touchDialog{position:absolute;inset:0;background:#051019ed;display:grid;place-content:center;justify-items:center;gap:6px}
       #digits{font:700 clamp(25px,7vmin,42px) monospace;color:#ffd2a9;letter-spacing:.3em}
       #pin{display:grid;grid-template-columns:repeat(3,64px);gap:5px}
@@ -286,9 +291,14 @@
       body.mobile #cover > h1{font-size:clamp(24px,6vmin,40px)}
       @media(orientation:portrait){
         body.mobile #msg{left:8%;right:8%;top:56%}
-        #tools{bottom:calc(var(--b) + 84px)}
+
       }
-      @media(max-height:360px){#stride{bottom:calc(var(--b) + 110px)}body.mobile #msg{left:29%;right:29%}}
+      @media(max-height:360px){body.mobile #msg{left:29%;right:29%}}
+      @media(max-width:440px){
+        #touch{--factor:min(var(--scale,1),1)}
+        #touch #stride button{font-size:12px;max-width:calc(46vw - 55px)}
+      }
+      @media(max-height:300px){#touch{--factor:min(var(--scale,1),1)}}
     </style>
   </head>
   <body>

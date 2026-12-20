@@ -302,7 +302,7 @@ export function startGame(world, assets) {
           "<button>" +
           label +
           (pref.touch
-            ? "</button><small>◉ ← Рух　 •　 Огляд → ☝　 •　 Ⅱ Пауза</small>"
+            ? "</button><small>◉ Рух　 •　 Огляд ☝　 •　 Ⅱ Пауза</small>"
             : "</button><small>W/S/A/D — Рух • 🖱 — Огляд • F — Двері • Ctrl — Присідання • Space — Кинути ключ • E — Дія • Esc — Пауза</small>"),
       ),
     );
@@ -553,7 +553,13 @@ export function startGame(world, assets) {
       );
   }
   function shortcuts(s) {
-    if (pref.touch) return mobileHints(s.replaceAll("W / S", "↕"));
+    if (pref.touch)
+      return mobileHints(
+        s
+          .replaceAll("W / S", "↕")
+          .replaceAll("🔦 T", "T")
+          .replaceAll("🔨 G", "G"),
+      );
     return s.replace(/\b(W|S|A|D|E|F|T|G|Space|Shift|Ctrl|Esc|Enter)\b/g, (k) =>
       cap(
         {
@@ -624,11 +630,27 @@ export function startGame(world, assets) {
     }
     if (e.repeat) return;
     if (e.code == "Escape" && by("back")) {
-      back();
+      by("back").onclick();
       return;
     }
     dispatch(logical(e), e);
   }
+  // Native back is independent of the player's keyboard bindings.
+  window.ninthBack = () => {
+    if (waitingKey) {
+      waitingKey = null;
+      bindingsPage();
+    } else if (by("back")) by("back").onclick();
+    else if (mode === "pause") resume();
+    else if (mode === "menu") return false;
+    else if (mode === "lost" || mode === "win" || mode === "retry") home();
+    else if (mode !== "caught") {
+      dispatch("Escape", { code: "Escape", touch: true });
+      syncTouch();
+      if (mode === "play") lockView();
+    }
+    return true;
+  };
   function dispatch(k, e) {
     if (mode == "note") {
       mode = "play";
@@ -1825,6 +1847,9 @@ export function startGame(world, assets) {
   const defaults = {
     // Phones and tablets: primary pointer is a finger. Touch laptops keep the mouse.
     touch: coarse,
+    controlSize: 100,
+    controlLift: 0,
+    leftHand: false,
     quality: coarse ? 4 : 2,
     light: 100,
     sense: 100,
@@ -1864,6 +1889,12 @@ export function startGame(world, assets) {
   }
   function applyPrefs() {
     document.body?.classList.toggle("mobile", pref.touch);
+    const overlay = by("touch");
+    if (overlay?.style?.setProperty) {
+      overlay.style.setProperty("--scale", String(pref.controlSize / 100));
+      overlay.style.setProperty("--lift", String(pref.controlLift / 100));
+      overlay.classList.toggle("leftHand", pref.leftHand);
+    }
     if (pref.touch) document.exitPointerLock?.();
     syncTouch();
     document.getElementById("world").style.filter = c.style.filter =
@@ -1929,8 +1960,13 @@ export function startGame(world, assets) {
     if (saveError && mode === "play") say("Сховище недоступне", 3);
   }
   function onLeave() {
-    if (["play", "pad", "note", "caught"].includes(mode)) checkpoint();
+    held = {};
+    touch?.reset();
+    audio?.volume(0);
+    if (mode === "play") dispatch("Escape", { code: "Escape", touch: true });
+    else if (["pad", "note", "caught"].includes(mode)) checkpoint();
   }
+  window.ninthSuspend = onLeave;
   window.addEventListener?.("pagehide", onLeave);
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) onLeave();
@@ -2129,7 +2165,7 @@ export function startGame(world, assets) {
     if (pref.touch) {
       panel(
         "Керування",
-        '<article>◉　← Рух　 •　 Огляд → ☝<br>⊙ Дія　 •　 Двері　 •　 Ⅱ Пауза<br>🔦 Ліхтарик　 •　 🔨 Молоток<br>🔑↓ Кинути ключ　 •　 🔓 Відмички → Двері<br>Біг / Присідання　↔　● / ○</article><button id="back">Назад</button>',
+        '<article>◉ Рух　 •　 Огляд ☝<br>⊙ Дія　 •　 Двері　 •　 Ⅱ Пауза<br>🔦 Ліхтарик　 •　 🔨 Молоток<br>🔑↓ Кинути ключ　 •　 🔓 Відмички → Двері<br>Біг / Присідання　↔　● / ○</article><button id="back">Назад</button>',
       );
       by("back").onclick = home;
       return;
@@ -2174,17 +2210,31 @@ export function startGame(world, assets) {
               250,
             ) +
             slider("volume", "Гучність", 0, 100) +
-            '<label><input id="flip" type="checkbox"> Інвертувати рух миші по вертикалі</label>'
+            '<label><input id="flip" type="checkbox"> ' +
+            (pref.touch ? "Інверсія ↕" : "Інвертувати рух миші по вертикалі") +
+            "</label>" +
+            (pref.touch
+              ? slider("controlSize", "Розмір кнопок", 85, 130) +
+                slider("controlLift", "Висота кнопок", 0, 100) +
+                '<label><input id="swap" type="checkbox"> Джойстик праворуч</label>'
+              : "")
           : '<label>Деталізація стін <select id="quality"><option value="4">Низька</option><option value="2">Середня</option><option value="1">Висока</option></select></label>' +
             slider("light", "Яскравість", 60, 180) +
             '<label><input id="flashes" type="checkbox"> Спалахи й мерехтіння</label>') +
-        '</article><button id="back">Назад</button><button id="keys">⌨ Керування</button><button id="restore">Відновити стандартні</button>',
+        '</article><button id="back">Назад</button><button id="keys">' +
+        (pref.touch ? "" : "⌨ ") +
+        'Керування</button><button id="restore">Відновити стандартні</button>',
     );
     by("lng").onclick = languages;
     by("video").onclick = () => settings(false);
     by("game").onclick = () => settings(true);
     by("back").onclick = back;
-    by("keys").onclick = bindingsPage;
+    by("keys").onclick = pref.touch
+      ? () => {
+          helpScreen();
+          by("back").onclick = () => settings(game);
+        }
+      : bindingsPage;
     by("restore").onclick = () => {
       pref = { ...defaults };
       applyPrefs();
@@ -2198,6 +2248,13 @@ export function startGame(world, assets) {
         applyPrefs();
         settings(true);
       };
+      if (pref.touch) {
+        by("swap").checked = pref.leftHand;
+        by("swap").onchange = (e) => {
+          pref.leftHand = e.target.checked;
+          applyPrefs();
+        };
+      }
       by("flip").checked = pref.invert;
       by("flip").onchange = (e) => {
         pref.invert = e.target.checked;
@@ -2231,6 +2288,7 @@ export function startGame(world, assets) {
       "Грати",
     );
     let btn = document.createElement("button");
+    btn.id = "back";
     btn.textContent = L("Назад");
     btn.onclick = home;
     cover.appendChild(btn);

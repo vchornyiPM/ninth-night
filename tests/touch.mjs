@@ -334,3 +334,30 @@ pad.sync({
 });
 assert.equal(padRoot.hidden, true, "disabled touch hides overlay");
 console.log("Code pad and note screen PASS");
+
+// Native Back must resume without reinitializing the run. App backgrounding
+// resets all active pointers before saving and remains paused on return.
+assert.equal(window.ninthBack(), true);
+assert.equal(state().mode, "play");
+fire("pointerdown", stick, 80, 240);
+fire("pointerdown", root, 640, 220, 4);
+fire("pointermove", root, 660, 210, 4);
+frames(2);
+const frozen = state();
+window.ninthSuspend();
+window.ninthSuspend();
+frames(12);
+assert.equal(state().mode, "pause");
+assert.equal(state().time, frozen.time);
+assert.equal(root.hidden, true);
+window.ninthBack();
+fire("pointermove", root, 760, 190, 4);
+frames(2);
+assert.equal(state().X, frozen.X);
+assert.equal(state().A, frozen.A);
+assert.equal(state().mode, "play");
+window.ninthBack();
+assert.equal(state().mode, "pause");
+console.log(
+  "Native Back, simultaneous pointers, background pause and reset PASS",
+);
